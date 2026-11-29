@@ -15,7 +15,6 @@
  * Description:       Show plugins and themes translation stats on your WordPress install.
  * Version:           2.1.1
  * Requires at least: 5.9
- * Tested up to:      7.1
  * Requires PHP:      7.4
  * Author:            Pedro Mendonça
  * Author URI:        https://translationstats.com
