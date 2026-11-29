@@ -117,7 +117,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Settings_Section_Plugins' ) ) {
 			$plugins = get_plugins();
 
 			?>
-			<table id="tstats-table-plugins" class="tstats-plugin-list-table widefat plugins tablesorter">
+			<table id="tstats-table-plugins" class="tstats-plugin-list-table widefat plugins">
 				<?php
 
 				// Prepare table header.

@@ -62,7 +62,7 @@ class Test_Translation_Stats_Assets extends Translation_Stats_TestCase {
 
 
 	/**
-	 * Test the built settings script is registered with its dependencies and version, with the bundled tablesorter.
+	 * Test the built settings script is registered with its dependencies and version.
 	 */
 	public function test_register_plugin_scripts_settings_page() {
 
@@ -77,7 +77,7 @@ class Test_Translation_Stats_Assets extends Translation_Stats_TestCase {
 		$this->assertSame( $asset['version'], $script->ver );
 		$this->assertTrue( wp_script_is( 'translation-stats-settings', 'enqueued' ) );
 
-		// The tablesorter library is bundled in the settings script.
+		// Without a separate tables sorting library.
 		$this->assertFalse( wp_script_is( 'translation-stats-tablesorter', 'registered' ) );
 	}
 

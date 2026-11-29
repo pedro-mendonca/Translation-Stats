@@ -1,7 +1,7 @@
 /**
  * External dependencies
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import jQuery from 'jquery';
 
 /**
@@ -23,7 +23,7 @@ const SUBPROJECTS = [ 'dev', 'dev-readme', 'stable', 'stable-readme' ];
 function addSettingsPage( plugins = [ 'first', 'second' ] ) {
 	const header = SUBPROJECTS.map(
 		( subproject ) =>
-			`<th class="manage-column column-subproject" data-subproject="${ subproject }">
+			`<th class="manage-column column-subproject" data-subproject="${ subproject }" data-sorter="false">
 			<input class="checkbox-subproject" id="subprojects_${ subproject }" type="checkbox" value="true" data-indeterminate="false" />
 		</th>`
 	).join( '' );
@@ -31,6 +31,7 @@ function addSettingsPage( plugins = [ 'first', 'second' ] ) {
 	const row = ( plugin ) =>
 		`<tr class="inactive" data-plugin="${ plugin }" data-subprojects="0">
 			<th><input id="plugins_${ plugin }" class="checkbox-plugin" type="checkbox" value="true" /></th>
+			<td class="plugin-name">${ plugin }</td>
 			${ SUBPROJECTS.map( ( subproject ) => `<td><input class="checkbox-plugin-subproject" data-plugin="${ plugin }" data-subproject="${ subproject }" type="checkbox" value="true" /></td>` ).join( '' ) }
 		</tr>`;
 
@@ -45,7 +46,8 @@ function addSettingsPage( plugins = [ 'first', 'second' ] ) {
 			<div id="tab-plugins" class="tab-content">
 				<table id="tstats-table-plugins" class="tstats-plugin-list-table">
 					<thead><tr>
-						<td><input class="all_plugins" id="all_plugins" type="checkbox" value="true" data-indeterminate="false" /></td>
+						<td data-sorter="false"><input class="all_plugins" id="all_plugins" type="checkbox" value="true" data-indeterminate="false" /></td>
+						<th class="column-name">Plugin</th>
 						${ header }
 					</tr></thead>
 					<tbody>
@@ -104,12 +106,7 @@ function headerCheckbox( id ) {
 	};
 }
 
-beforeEach( () => {
-	jQuery.fn.tablesorter = vi.fn().mockReturnThis();
-} );
-
 afterEach( () => {
-	delete jQuery.fn.tablesorter;
 	window.location.hash = '';
 	document.body.innerHTML = '';
 } );
@@ -201,25 +198,33 @@ describe( 'form referer', () => {
 } );
 
 describe( 'plugins table', () => {
-	it( 'sorts and filters the plugins table', () => {
-		addSettingsPage();
+	it( 'sorts the plugins table by the plugin name, and searches it', () => {
+		addSettingsPage( [ 'second', 'first' ] );
+		document
+			.getElementById( 'tab-plugins' )
+			.insertAdjacentHTML(
+				'afterbegin',
+				'<input id="plugins-search-input" type="search"><button type="button" id="plugins-search-reset">Clean</button>'
+			);
 
 		initSettings();
 
-		// The plugins and themes tables.
-		expect( jQuery.fn.tablesorter ).toHaveBeenCalledTimes( 2 );
-		expect( jQuery.fn.tablesorter.mock.contexts[ 0 ].attr( 'id' ) ).toBe(
-			'tstats-table-plugins'
+		const header = document.querySelector(
+			'#tstats-table-plugins th.column-name'
 		);
-		expect( jQuery.fn.tablesorter ).toHaveBeenCalledWith(
-			expect.objectContaining( {
-				sortList: [ [ 1, 0 ] ],
-				widgets: [ 'filter' ],
-				widgetOptions: expect.objectContaining( {
-					filter_external: '#plugins-search-input',
-				} ),
-			} )
-		);
+		expect( header.getAttribute( 'aria-sort' ) ).toBe( 'ascending' );
+		expect(
+			jQuery( '#tstats-table-plugins tbody tr' )
+				.map( ( index, row ) => row.dataset.plugin )
+				.get()
+		).toEqual( [ 'disabled', 'first', 'second' ] );
+
+		const search = document.getElementById( 'plugins-search-input' );
+		search.value = 'sec';
+		search.dispatchEvent( new Event( 'input' ) );
+
+		expect( pluginRow( 'second' ).row.prop( 'hidden' ) ).toBe( false );
+		expect( pluginRow( 'first' ).row.prop( 'hidden' ) ).toBe( true );
 	} );
 
 	it( 'selects all the subprojects of a plugin, and updates the header', () => {
@@ -330,21 +335,6 @@ describe( 'plugins table', () => {
 		} );
 	} );
 
-	it( 'unfocuses the plugins table header after clicking to sort', () => {
-		addSettingsPage();
-		jQuery( '#tstats-table-plugins thead tr' ).append(
-			'<th class="tablesorter-header" tabindex="0">Plugin</th>'
-		);
-		initSettings();
-
-		const header = jQuery( '#tstats-table-plugins th.tablesorter-header' );
-		header[ 0 ].focus();
-
-		header.trigger( 'mouseup' );
-
-		expect( document.activeElement ).not.toBe( header[ 0 ] );
-	} );
-
 	it( 'activates the plugin row when selecting one of its subprojects', () => {
 		addSettingsPage();
 		initSettings();
@@ -390,7 +380,7 @@ function addThemesTable( themes ) {
 	jQuery( '.tabs-content form' )
 		.append( `<div id="tab-themes" class="tab-content">
 		<table id="tstats-table-themes" class="tstats-theme-list-table">
-			<thead><tr><td><input class="all_themes" id="all_themes" type="checkbox" value="true" data-indeterminate="false" /></td></tr></thead>
+			<thead><tr><td data-sorter="false"><input class="all_themes" id="all_themes" type="checkbox" value="true" data-indeterminate="false" /></td></tr></thead>
 			<tbody>
 				${ rows }
 				<tr class="disabled" data-theme="disabled"><th></th></tr>
@@ -412,27 +402,30 @@ function selectedThemes() {
 }
 
 describe( 'themes table', () => {
-	it( 'sorts and filters the themes table', () => {
+	it( 'sorts the themes table by the theme name', () => {
 		addSettingsPage();
-		addThemesTable( { first: false } );
+		addThemesTable( { second: false, first: false } );
+		jQuery( '#tstats-table-themes thead tr' ).append(
+			'<th class="column-name">Theme</th>'
+		);
+		jQuery( '#tstats-table-themes tbody tr' ).each( ( index, row ) =>
+			jQuery( row ).append(
+				`<td class="plugin-name">${ row.dataset.theme }</td>`
+			)
+		);
 
 		initSettings();
 
-		const table = jQuery.fn.tablesorter.mock.contexts.find(
-			( context ) => 'tstats-table-themes' === context.attr( 'id' )
-		);
-		const call = jQuery.fn.tablesorter.mock.contexts.indexOf( table );
-
-		expect( table ).toBeDefined();
-		expect( jQuery.fn.tablesorter.mock.calls[ call ][ 0 ] ).toEqual(
-			expect.objectContaining( {
-				sortList: [ [ 1, 0 ] ],
-				widgetOptions: expect.objectContaining( {
-					filter_external: '#themes-search-input',
-					filter_reset: '#themes-search-reset',
-				} ),
-			} )
-		);
+		expect(
+			document
+				.querySelector( '#tstats-table-themes th.column-name' )
+				.getAttribute( 'aria-sort' )
+		).toBe( 'ascending' );
+		expect(
+			jQuery( '#tstats-table-themes tbody tr' )
+				.map( ( index, row ) => row.dataset.theme )
+				.get()
+		).toEqual( [ 'disabled', 'first', 'second' ] );
 	} );
 
 	it( 'selects a theme, and updates the row and the header', () => {

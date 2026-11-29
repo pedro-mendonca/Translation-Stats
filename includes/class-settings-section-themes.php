@@ -97,7 +97,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Settings_Section_Themes' ) ) {
 			$wporg_subdomain = isset( $locale->wporg_subdomain ) && 'en_US' !== $locale->wp_locale ? $locale->wporg_subdomain . '.' : '';
 
 			?>
-			<table id="tstats-table-themes" class="tstats-theme-list-table widefat plugins tablesorter">
+			<table id="tstats-table-themes" class="tstats-theme-list-table widefat plugins">
 				<thead>
 					<tr>
 						<td scope="col" class="manage-column column-cb check-column plugin-select" data-sorter="false">

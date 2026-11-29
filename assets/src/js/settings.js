@@ -3,6 +3,11 @@
  */
 import jQuery from 'jquery';
 
+/**
+ * Internal dependencies
+ */
+import { initTableSort } from './table-sort';
+
 const $ = jQuery;
 
 /**
@@ -62,12 +67,6 @@ export function initSettings() {
 		tstatsThemesSelectTheme
 	);
 
-	// Click plugins table header.
-	$( '.tablesorter-header:not(.sorter-false)' ).on(
-		'mouseup',
-		tstatsClickPluginsSort
-	);
-
 	// Select single subproject checkbox on Settings projects table.
 	// $( 'table.wp-list-table td.translation-stats button.tstats-update-button' ).on( 'click', tstatsPluginSubprojectsLoadAjax );
 }
@@ -113,32 +112,16 @@ export function tstatsOnLoad() {
 }
 
 /**
- * Translation Stats plugins list table sorting.
+ * Translation Stats plugins list table sorting, by the plugin name, and search.
  *
  * @since 1.0.2
+ * @since 2.2.0 Without the tablesorter jQuery plugin.
  */
 export function tstatsPluginsSort() {
-	// Sort table.
-	$( '#tstats-table-plugins' ).tablesorter( {
-		// Initial sort column (2nd column).
-		sortList: [ [ 1, 0 ] ],
-
-		// Resets the sort direction so that clicking on an unsorted column will sort in the sortInitialOrder direction.
-		sortRestart: true,
-		// Default order.
-		sortInitialOrder: 'asc',
-
-		widgets: [ 'filter' ],
-		widgetOptions: {
-			// External filter input selector.
-			filter_external: '#plugins-search-input',
-			// Don't include column filters.
-			filter_columnFilters: false,
-			// Save last used filter.
-			filter_saveFilters: false,
-			// Filter reset selector.
-			filter_reset: '#plugins-search-reset',
-		},
+	initTableSort( document.getElementById( 'tstats-table-plugins' ), {
+		column: 1,
+		search: document.getElementById( 'plugins-search-input' ),
+		reset: document.getElementById( 'plugins-search-reset' ),
 	} );
 }
 
@@ -559,33 +542,16 @@ export function tstatsPluginsUpdateHeader() {
 }
 
 /**
- * Click plugins table header.
- *
- * @since 1.0.2
- */
-export function tstatsClickPluginsSort() {
-	// Unfocus element.
-	$( this ).blur();
-}
-
-/**
- * Translation Stats themes list table sorting.
+ * Translation Stats themes list table sorting, by the theme name, and search.
  *
  * @since 2.0.0
+ * @since 2.2.0 Without the tablesorter jQuery plugin.
  */
 export function tstatsThemesSort() {
-	$( '#tstats-table-themes' ).tablesorter( {
-		// Initial sort column (2nd column).
-		sortList: [ [ 1, 0 ] ],
-		sortRestart: true,
-		sortInitialOrder: 'asc',
-		widgets: [ 'filter' ],
-		widgetOptions: {
-			filter_external: '#themes-search-input',
-			filter_columnFilters: false,
-			filter_saveFilters: false,
-			filter_reset: '#themes-search-reset',
-		},
+	initTableSort( document.getElementById( 'tstats-table-themes' ), {
+		column: 1,
+		search: document.getElementById( 'themes-search-input' ),
+		reset: document.getElementById( 'themes-search-reset' ),
 	} );
 }
 
