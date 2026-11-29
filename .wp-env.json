@@ -1,0 +1,11 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/wp-env.json",
+	"core": null,
+	"port": 8889,
+	"testsEnvironment": false,
+	"plugins": [ "." ],
+	"mappings": {
+		"wp-content/mu-plugins": "./tests/e2e/mu-plugins",
+		"wp-content/plugins/example-plugin": "./tests/e2e/plugins/example-plugin"
+	}
+}

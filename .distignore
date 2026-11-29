@@ -1,5 +1,6 @@
 # Exclude directories from WP.org
 .git
+artifacts
 build-zip
 coverage
 .github
@@ -16,6 +17,7 @@ CLAUDE.md
 .distignore
 .editorconfig
 .gitattributes
+.wp-env.json
 .git-blame-ignore-revs
 .gitignore
 .nvmrc
@@ -30,6 +32,7 @@ phpcs.xml.dist
 phpmd.xml.dist
 phpstan.neon.dist
 phpunit.xml.dist
+playwright.config.js
 vitest.config.mjs
 webpack.config.js
 README.md

@@ -11,6 +11,7 @@
 /.distignore           export-ignore
 /.editorconfig         export-ignore
 /.gitattributes        export-ignore
+/.wp-env.json          export-ignore
 /.git-blame-ignore-revs export-ignore
 /.gitignore            export-ignore
 /.nvmrc			       export-ignore
@@ -25,6 +26,7 @@
 /phpmd.xml.dist        export-ignore
 /phpstan.neon.dist     export-ignore
 /phpunit.xml.dist      export-ignore
+/playwright.config.js   export-ignore
 /vitest.config.mjs     export-ignore
 /webpack.config.js     export-ignore
 /README.md             export-ignore
