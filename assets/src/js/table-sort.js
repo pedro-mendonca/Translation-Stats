@@ -6,6 +6,11 @@
  */
 
 /**
+ * WordPress dependencies
+ */
+import { __ } from '@wordpress/i18n';
+
+/**
  * Get the collator to compare the cells text in the language of the page, as the admin language,
  * with the numbers in their numeric order and without case.
  *
@@ -111,7 +116,34 @@ export function sortTable( table, column, ascending ) {
 			sort = ascending ? 'ascending' : 'descending';
 		}
 		cell.setAttribute( 'aria-sort', sort );
+		sortHint( cell, sort );
 	} );
+}
+
+/**
+ * Show the next sort order of a sortable header cell to screen readers, as the WordPress list tables.
+ *
+ * @since 2.2.0
+ *
+ * @param {HTMLTableCellElement} header Sortable header cell.
+ * @param {string}               sort   Header cell sort state.
+ */
+function sortHint( header, sort ) {
+	let hint = header.querySelector( '.tstats-sort-hint' );
+
+	if ( ! hint ) {
+		hint = document.createElement( 'span' );
+		hint.className = 'screen-reader-text tstats-sort-hint';
+		header.appendChild( hint );
+	}
+
+	if ( 'ascending' === sort ) {
+		/* translators: Hidden accessibility text. */
+		hint.textContent = __( 'Sort descending.', 'translation-stats' );
+	} else {
+		/* translators: Hidden accessibility text. */
+		hint.textContent = __( 'Sort ascending.', 'translation-stats' );
+	}
 }
 
 /**

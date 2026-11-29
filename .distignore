@@ -16,6 +16,7 @@ CLAUDE.md
 .distignore
 .editorconfig
 .gitattributes
+.git-blame-ignore-revs
 .gitignore
 .nvmrc
 .stylelintrc.json

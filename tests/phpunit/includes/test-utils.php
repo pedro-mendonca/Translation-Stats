@@ -42,7 +42,7 @@ class Test_Utils extends Translation_Stats_TestCase {
 				'name'                  => 'js/admin-settings',
 				'extension'             => 'js',
 				'expected_url'          => TRANSLATION_STATS_DIR_URL . 'assets/build/js/admin-settings.js',
-				'expected_dependencies' => array( 'jquery' ),
+				'expected_dependencies' => array( 'jquery', 'wp-i18n' ),
 			),
 			'style'           => array(
 				'name'                  => 'css/admin',

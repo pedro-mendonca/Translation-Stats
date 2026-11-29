@@ -76,6 +76,7 @@ class Test_Translation_Stats_Assets extends Translation_Stats_TestCase {
 		$this->assertSame( $asset['dependencies'], $script->deps );
 		$this->assertSame( $asset['version'], $script->ver );
 		$this->assertTrue( wp_script_is( 'translation-stats-settings', 'enqueued' ) );
+		$this->assertSame( 'translation-stats', $script->textdomain );
 
 		// Without a separate tables sorting library.
 		$this->assertFalse( wp_script_is( 'translation-stats-tablesorter', 'registered' ) );

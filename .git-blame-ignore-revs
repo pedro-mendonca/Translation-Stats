@@ -1,0 +1,4 @@
+# Commits that GitHub blame, and git blame with blame.ignoreRevsFile, skip.
+
+# Use LF line endings in all the text files (#952).
+5ec36d1b42805bc69f3f477caef842353bc7eb00

@@ -59,7 +59,7 @@ WordPress plugin that shows the translation stats of the installed plugins and t
 ## Conventions
 
 * Follow the WordPress coding standards, and the code around: comment density, naming, docblocks.
-* Docblocks with `@since` for the new and changed methods. New code in this version uses `@since 2.0.0`.
+* Docblocks with `@since` for the new and changed methods. New code uses the version of the next release, in the plugin header `Version` (`@since 2.2.0` after 2.1.x).
 * PHPStan level 9 must pass: check the types instead of casting `mixed`.
 * Escape the output, sanitize the input, check the capabilities and nonces.
 * Don't print anything before the admin page output: on `plugins_loaded`, in REST and Ajax requests. Show the admin notices on `admin_notices`.
