@@ -1,3 +1,6 @@
+# Store and check out the text files with LF line endings.
+* text=auto eol=lf
+
 # Exclude directories from export
 /.github/              export-ignore
 /.wordpress-org/       export-ignore
