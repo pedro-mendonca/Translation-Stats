@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
  */
 import {
 	initTableSort,
+	pageCollator,
 	searchTable,
 	sortableColumns,
 	sortTable,
@@ -79,6 +80,7 @@ const ROWS = [
 
 afterEach( () => {
 	document.body.innerHTML = '';
+	document.documentElement.lang = '';
 } );
 
 describe( 'sortableColumns', () => {
@@ -92,6 +94,32 @@ describe( 'sortableColumns', () => {
 		expect( sortableColumns( document.querySelector( 'table' ) ) ).toEqual(
 			[]
 		);
+	} );
+} );
+
+describe( 'pageCollator', () => {
+	const NAMES = [ 'Zeta', 'Örn', 'Oskar' ];
+
+	it( 'compares in the language of the page', () => {
+		document.documentElement.lang = 'sv-SE';
+		expect( [ ...NAMES ].sort( pageCollator().compare ) ).toEqual( [
+			'Oskar',
+			'Zeta',
+			'Örn',
+		] );
+
+		document.documentElement.lang = 'en-US';
+		expect( [ ...NAMES ].sort( pageCollator().compare ) ).toEqual( [
+			'Örn',
+			'Oskar',
+			'Zeta',
+		] );
+	} );
+
+	it( 'compares in the browser language without a supported page language', () => {
+		document.documentElement.lang = 'not a language';
+
+		expect( pageCollator().compare( 'a', 'B' ) ).toBe( -1 );
 	} );
 } );
 
@@ -252,6 +280,36 @@ describe( 'initTableSort', () => {
 		expect( key( 'Tab' ) ).toBe( true );
 		expect( name.getAttribute( 'aria-sort' ) ).toBe( 'ascending' );
 		expect( document.activeElement ).toBe( name );
+	} );
+
+	it( 'searches with Enter, without submitting the form', () => {
+		const table = init();
+		const search = document.getElementById( 'search' );
+		const key = ( value ) =>
+			search.dispatchEvent(
+				new window.KeyboardEvent( 'keydown', {
+					key: value,
+					cancelable: true,
+				} )
+			);
+
+		search.value = 'dolly';
+
+		expect( key( 'Enter' ) ).toBe( false );
+		expect( column( table, 1 ) ).toEqual( [ 'Hello Dolly' ] );
+
+		// Other keys keep their default action.
+		expect( key( 'a' ) ).toBe( true );
+	} );
+
+	it( 'searches the text restored by the browser', () => {
+		const table = addTable( ROWS );
+		const search = document.getElementById( 'search' );
+		search.value = 'akismet';
+
+		initTableSort( table, { column: 1, search, reset: null } );
+
+		expect( column( table, 1 ) ).toEqual( [ 'akismet' ] );
 	} );
 
 	it( 'searches when typing, and shows all the rows when reset', () => {

@@ -52,8 +52,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Settings_Section_Plugins' ) ) {
 
 			<p class="search-box">
 				<label class="screen-reader-text"><?php esc_html_e( 'Search plugins...', 'translation-stats' ); ?></label>
-				<input id="plugins-search-input" class="search" type="search" data-column="all" placeholder="<?php esc_html_e( 'Search plugins...', 'translation-stats' ); ?>">
-				<!-- targeted by the "filter_reset" option -->
+				<input id="plugins-search-input" class="search" type="search" placeholder="<?php esc_html_e( 'Search plugins...', 'translation-stats' ); ?>">
 				<button type="button" id="plugins-search-reset" class="button reset"><?php esc_html_e( 'Clean', 'translation-stats' ); ?></button>
 			</p>
 

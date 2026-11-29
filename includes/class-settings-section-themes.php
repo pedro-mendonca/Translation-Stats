@@ -52,7 +52,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Settings_Section_Themes' ) ) {
 
 			<p class="search-box">
 				<label class="screen-reader-text" for="themes-search-input"><?php esc_html_e( 'Search themes...', 'translation-stats' ); ?></label>
-				<input id="themes-search-input" class="search" type="search" data-column="all" placeholder="<?php esc_attr_e( 'Search themes...', 'translation-stats' ); ?>">
+				<input id="themes-search-input" class="search" type="search" placeholder="<?php esc_attr_e( 'Search themes...', 'translation-stats' ); ?>">
 				<button type="button" id="themes-search-reset" class="button reset"><?php esc_html_e( 'Clean', 'translation-stats' ); ?></button>
 			</p>
 

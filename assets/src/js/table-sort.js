@@ -6,14 +6,25 @@
  */
 
 /**
- * Compare the cells text in the language of the page, with the numbers in their numeric order and without case.
+ * Get the collator to compare the cells text in the language of the page, as the admin language,
+ * with the numbers in their numeric order and without case.
  *
- * @type {Intl.Collator}
+ * @since 2.2.0
+ *
+ * @return {Intl.Collator} Collator, in the browser language if the page language isn't supported.
  */
-const collator = new Intl.Collator( undefined, {
-	numeric: true,
-	sensitivity: 'base',
-} );
+export function pageCollator() {
+	const options = { numeric: true, sensitivity: 'base' };
+
+	try {
+		return new Intl.Collator(
+			document.documentElement.lang || undefined,
+			options
+		);
+	} catch {
+		return new Intl.Collator( undefined, options );
+	}
+}
 
 /**
  * Get the text of a row cell.
@@ -80,6 +91,7 @@ export function sortTable( table, column, ascending ) {
 	}
 
 	const order = ascending ? 1 : -1;
+	const collator = pageCollator();
 
 	Array.from( body.rows )
 		.sort(
@@ -183,9 +195,22 @@ export function initTableSort( table, options ) {
 	sortTable( table, options.column, true );
 
 	if ( options.search ) {
-		options.search.addEventListener( 'input', () =>
-			searchTable( table, options.search.value )
+		const search = options.search;
+
+		search.addEventListener( 'input', () =>
+			searchTable( table, search.value )
 		);
+
+		// Search with Enter, without submitting the settings form of the field.
+		search.addEventListener( 'keydown', ( event ) => {
+			if ( 'Enter' === event.key ) {
+				event.preventDefault();
+				searchTable( table, search.value );
+			}
+		} );
+
+		// The search text restored by the browser, as after reloading the page.
+		searchTable( table, search.value );
 	}
 
 	if ( options.reset ) {
