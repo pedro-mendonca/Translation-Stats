@@ -257,6 +257,35 @@ describe( 'initTableSort', () => {
 		expect( sortState( table )[ 2 ] ).toBe( 'ascending' );
 	} );
 
+	it( 'shows the next sort order of the sortable header cells to screen readers', () => {
+		const table = init();
+		const headers = table.tHead.rows[ 0 ].cells;
+		/**
+		 * Get the screen reader hint of a header cell.
+		 *
+		 * @param {number} index Column index.
+		 *
+		 * @return {string|null} Hint text, or null without hint.
+		 */
+		const hint = ( index ) => {
+			const span = headers[ index ].querySelector(
+				'.screen-reader-text.tstats-sort-hint'
+			);
+			return span ? span.textContent : null;
+		};
+
+		expect( hint( 0 ) ).toBeNull();
+		expect( hint( 1 ) ).toBe( 'Sort descending.' );
+		expect( hint( 2 ) ).toBe( 'Sort ascending.' );
+
+		headers[ 1 ].click();
+
+		expect( hint( 1 ) ).toBe( 'Sort ascending.' );
+		expect(
+			headers[ 1 ].querySelectorAll( '.tstats-sort-hint' )
+		).toHaveLength( 1 );
+	} );
+
 	it( 'sorts with the Enter and Space keys, keeping the focus', () => {
 		const table = init();
 		const name = table.tHead.rows[ 0 ].cells[ 1 ];
