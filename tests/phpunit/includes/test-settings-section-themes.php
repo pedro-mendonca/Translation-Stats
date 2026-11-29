@@ -100,7 +100,7 @@ class Test_Settings_Section_Themes extends Translation_Stats_TestCase {
 
 		$this->assertStringContainsString( 'id="themes-search-input"', $html );
 		$this->assertStringContainsString( 'from the list of installed themes. <a href="' . admin_url( 'themes.php' ) . '" aria-label="View installed themes">View installed themes</a>', $html );
-		$this->assertStringContainsString( '<table id="tstats-table-themes" class="tstats-theme-list-table widefat plugins tablesorter">', $html );
+		$this->assertStringContainsString( '<table id="tstats-table-themes" class="tstats-theme-list-table widefat plugins">', $html );
 
 		// Theme on WordPress.org, not selected, with the link to the Locale WordPress.org themes directory.
 		$row = $this->get_row( $html, 'tstats-theme-wporg' );

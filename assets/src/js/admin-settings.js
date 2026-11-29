@@ -2,7 +2,6 @@
  * External dependencies
  */
 import jQuery from 'jquery';
-import 'tablesorter/dist/js/jquery.tablesorter.combined';
 
 /**
  * Internal dependencies

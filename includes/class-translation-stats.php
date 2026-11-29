@@ -174,7 +174,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Translation_Stats' ) ) {
 			// Check for Translation Stats settings page.
 			if ( 'settings_page_' . TRANSLATION_STATS_SETTINGS_PAGE === $hook ) {
 
-				// The settings script includes the tablesorter library.
+				// The settings script, with the tables sorting and search.
 				$asset = Utils::get_build_asset( 'js/admin-settings', 'js' );
 
 				wp_register_script(

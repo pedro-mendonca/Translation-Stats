@@ -18,7 +18,6 @@ vi.mock( '../../assets/src/js/themes', () => ( {
 	addSettingsLink: vi.fn(),
 	initThemesStats: vi.fn(),
 } ) );
-vi.mock( 'tablesorter/dist/js/jquery.tablesorter.combined', () => ( {} ) );
 
 /**
  * Wait for the jQuery document ready callbacks, run after the document is loaded.

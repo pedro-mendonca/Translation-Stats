@@ -52,7 +52,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Settings_Section_Themes' ) ) {
 
 			<p class="search-box">
 				<label class="screen-reader-text" for="themes-search-input"><?php esc_html_e( 'Search themes...', 'translation-stats' ); ?></label>
-				<input id="themes-search-input" class="search" type="search" data-column="all" placeholder="<?php esc_attr_e( 'Search themes...', 'translation-stats' ); ?>">
+				<input id="themes-search-input" class="search" type="search" placeholder="<?php esc_attr_e( 'Search themes...', 'translation-stats' ); ?>">
 				<button type="button" id="themes-search-reset" class="button reset"><?php esc_html_e( 'Clean', 'translation-stats' ); ?></button>
 			</p>
 
@@ -97,7 +97,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Settings_Section_Themes' ) ) {
 			$wporg_subdomain = isset( $locale->wporg_subdomain ) && 'en_US' !== $locale->wp_locale ? $locale->wporg_subdomain . '.' : '';
 
 			?>
-			<table id="tstats-table-themes" class="tstats-theme-list-table widefat plugins tablesorter">
+			<table id="tstats-table-themes" class="tstats-theme-list-table widefat plugins">
 				<thead>
 					<tr>
 						<td scope="col" class="manage-column column-cb check-column plugin-select" data-sorter="false">
