@@ -151,6 +151,45 @@ test.describe( 'Settings plugins table', () => {
 	} );
 } );
 
+test.describe( 'Settings form', () => {
+	test( 'saves with Enter in a field, without the Reset settings confirmation', async ( {
+		admin,
+		page,
+	} ) => {
+		setOptions( {} );
+		await admin.visitAdminPage(
+			'options-general.php',
+			'page=translation-stats#plugins'
+		);
+
+		const dialogs = [];
+		page.on( 'dialog', ( dialog ) => {
+			dialogs.push( dialog.message() );
+			dialog.dismiss();
+		} );
+
+		// A text field in the settings form, as a new setting: Enter in a text field clicks the default button of the form.
+		await page.evaluate( () => {
+			const field = document.createElement( 'input' );
+			field.type = 'text';
+			field.id = 'tstats-e2e-field';
+			document.getElementById( 'tab-plugins' ).prepend( field );
+		} );
+
+		const checkbox = page.locator(
+			'#tstats-table-plugins tr[data-plugin="example-plugin"] input.checkbox-plugin'
+		);
+		await checkbox.check();
+		await page.locator( '#tstats-e2e-field' ).press( 'Enter' );
+
+		await expect(
+			page.locator( '#setting-error-settings_updated' )
+		).toBeVisible();
+		expect( dialogs ).toEqual( [] );
+		await expect( checkbox ).toBeChecked();
+	} );
+} );
+
 test.describe( 'Settings themes table', () => {
 	test( 'sorts and searches the themes', async ( { admin, page } ) => {
 		setOptions( {} );

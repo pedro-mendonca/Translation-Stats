@@ -359,6 +359,20 @@ if ( ! class_exists( __NAMESPACE__ . '\Settings' ) ) {
 							<form action='options.php' method='post'>
 								<?php
 
+								// The default button of the form, first in the form, to save the settings with Enter in a field.
+								// Without it, Enter would click the first button of the form, the Reset settings button of the Tools tab.
+								submit_button(
+									__( 'Save Changes', 'translation-stats' ),
+									'hidden',
+									'submit',
+									false,
+									array(
+										'id'          => 'tstats-default-submit',
+										'tabindex'    => '-1',
+										'aria-hidden' => 'true',
+									)
+								);
+
 								// Render settings sections content.
 								foreach ( $settings_pages as $key => $page ) {
 									?>
