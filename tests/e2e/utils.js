@@ -2,6 +2,7 @@
  * Helpers of the end-to-end tests.
  */
 const { execFileSync } = require( 'child_process' );
+const { test } = require( '@playwright/test' );
 
 /**
  * Run a WP-CLI command in the wp-env site.
@@ -52,4 +53,17 @@ function setOptions( options ) {
 	wpCli( [ 'transient', 'delete', '--all' ] );
 }
 
-module.exports = { wpCli, setOptions };
+/**
+ * Attach a screenshot of a page part to the test, shown in the HTML report.
+ *
+ * @param {string}                             name    Screenshot name.
+ * @param {import('@playwright/test').Locator} locator Page part.
+ */
+async function attachScreenshot( name, locator ) {
+	await test.info().attach( name, {
+		body: await locator.screenshot(),
+		contentType: 'image/png',
+	} );
+}
+
+module.exports = { wpCli, setOptions, attachScreenshot };

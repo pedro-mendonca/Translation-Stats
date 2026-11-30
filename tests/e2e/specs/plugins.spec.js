@@ -2,7 +2,7 @@
  * End-to-end tests of the Plugins screen: the translation stats of the enabled plugins.
  */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
-const { setOptions } = require( '../utils' );
+const { setOptions, attachScreenshot } = require( '../utils' );
 
 test.describe( 'Plugins screen', () => {
 	test.beforeEach( async ( { admin } ) => {
@@ -45,6 +45,10 @@ test.describe( 'Plugins screen', () => {
 				name: /Translation Stats/,
 			} )
 		).toContainText( '(1)' );
+		await attachScreenshot(
+			'Hello Dolly translation stats',
+			page.locator( 'tr[data-slug="hello-dolly"]' )
+		);
 	} );
 
 	test( 'updates the translation stats', async ( { page } ) => {
@@ -70,6 +74,7 @@ test.describe( 'Plugins screen', () => {
 		await expect( stats.locator( '.tstats-update-status' ) ).toHaveText(
 			'Updated!'
 		);
+		await attachScreenshot( 'Translation stats updated', stats );
 		await expect(
 			stats.locator( '.subproject-bar__percentage' )
 		).toHaveText( [ '50%', '40%', '70%', '30%' ] );

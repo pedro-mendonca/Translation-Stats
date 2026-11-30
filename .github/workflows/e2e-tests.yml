@@ -37,7 +37,7 @@ jobs:
   # - Installs the Playwright browser.
   # - Starts the wp-env site.
   # - Runs the end-to-end tests.
-  # - Uploads the test results of the failed tests: screenshots and traces.
+  # - Uploads the HTML report: the screenshots of each test, and the traces of the failed tests.
   e2e-tests:
     name: End-to-end tests
     runs-on: ubuntu-latest
@@ -72,11 +72,11 @@ jobs:
       - name: Run the end-to-end tests
         run: npm run test:e2e
 
-      - name: Upload the test results of the failed tests
-        if: failure()
+      - name: Upload the end-to-end tests report
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-test-results
-          path: artifacts/test-results/
+          name: e2e-report
+          path: artifacts/report/
           if-no-files-found: ignore
           retention-days: 7

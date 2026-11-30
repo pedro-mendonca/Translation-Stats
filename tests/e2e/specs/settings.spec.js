@@ -2,7 +2,7 @@
  * End-to-end tests of the settings page: the plugins and themes tables.
  */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
-const { setOptions } = require( '../utils' );
+const { setOptions, attachScreenshot } = require( '../utils' );
 
 /**
  * Get the names of the visible rows of a settings table.
@@ -53,6 +53,7 @@ test.describe( 'Settings plugins table', () => {
 			'Hello Dolly',
 			'Example Plugin',
 		] );
+		await attachScreenshot( 'Plugins sorted in descending order', table );
 
 		await name.focus();
 		await page.keyboard.press( 'Enter' );
@@ -101,6 +102,10 @@ test.describe( 'Settings plugins table', () => {
 		expect( await rowNames( table, 'plugin-name' ) ).toEqual( [
 			'Hello Dolly',
 		] );
+		await attachScreenshot(
+			'Plugins search with Enter',
+			page.locator( '#tab-plugins' )
+		);
 
 		await page.locator( '#plugins-search-reset' ).click();
 
@@ -139,6 +144,10 @@ test.describe( 'Settings plugins table', () => {
 		).toBeVisible();
 		await expect( row.locator( 'input.checkbox-plugin' ) ).toBeChecked();
 		await expect( row ).toHaveClass( /\bactive\b/ );
+		await attachScreenshot(
+			'Plugin enabled and saved',
+			page.locator( '.wrap' )
+		);
 	} );
 } );
 
@@ -163,5 +172,9 @@ test.describe( 'Settings themes table', () => {
 		expect( await rowNames( table, 'plugin-name' ) ).toEqual( [
 			'Twenty Eleven',
 		] );
+		await attachScreenshot(
+			'Themes search',
+			page.locator( '#tab-themes' )
+		);
 	} );
 } );
