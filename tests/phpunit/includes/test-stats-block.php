@@ -105,6 +105,37 @@ class Test_Stats_Block extends Translation_Stats_TestCase {
 
 
 	/**
+	 * Test the installed plugins by their slug on WordPress.org, as Hello Dolly in hello.php, or by their file path if not on WordPress.org.
+	 */
+	public function test_plugin_slug_on_wporg() {
+
+		// Not on WordPress.org: the slug from the file path.
+		$this->assertSame( 'hello', Stats_Block_Attributes::plugin_slug( 'hello.php' ) );
+
+		set_site_transient(
+			'update_plugins',
+			(object) array(
+				'response'  => array(),
+				'no_update' => array(
+					'hello.php' => (object) array(
+						'id'   => 'w.org/plugins/hello-dolly',
+						'slug' => 'hello-dolly',
+					),
+				),
+			)
+		);
+
+		$this->assertSame( 'hello-dolly', Stats_Block_Attributes::plugin_slug( 'hello.php' ) );
+		$this->assertSame( 'Hello Dolly', Stats_Block_Attributes::project_name( new Plugin_Project( 'hello-dolly' ), array() ) );
+		$this->assertSame( 'hello', Stats_Block_Attributes::project_name( new Plugin_Project( 'hello' ), array() ) );
+
+		$plugins = wp_list_pluck( Stats_Block::editor_data()['plugins'], 'label', 'value' );
+		$this->assertSame( 'Hello Dolly', $plugins['hello-dolly'] );
+		$this->assertArrayNotHasKey( 'hello', $plugins );
+	}
+
+
+	/**
 	 * Test the block ID is the same for the same project and language, also in different requests as in the block editor.
 	 */
 	public function test_block_id() {

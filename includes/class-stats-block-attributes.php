@@ -51,6 +51,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Attributes' ) ) {
 		 * Get the project name: the block name, the installed plugin or theme name, or the slug.
 		 *
 		 * @since 2.1.0
+		 * @since 2.2.0 The installed plugins by their slug on WordPress.org.
 		 *
 		 * @param Project         $project      The plugin or theme project.
 		 * @param BlockAttributes $attributes   Block attributes.
@@ -73,12 +74,29 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Attributes' ) ) {
 			}
 
 			foreach ( get_plugins() as $plugin_file => $plugin ) {
-				if ( Translations_API::get_plugin_slug( $plugin_file ) === $project->get_slug() ) {
+				if ( self::plugin_slug( $plugin_file ) === $project->get_slug() ) {
 					return $plugin['Name'];
 				}
 			}
 
 			return $project->get_slug();
+		}
+
+		/**
+		 * Get the slug of an installed plugin on WordPress.org, as in the Plugins screen, or from its file path if not on WordPress.org.
+		 * The plugin folder or file name can be different, as Hello Dolly in hello.php.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @param string $plugin_file   Plugin file, relative to the plugins directory.
+		 *
+		 * @return string   Plugin slug.
+		 */
+		public static function plugin_slug( $plugin_file ) {
+
+			$slug = Translations_API::plugin_metadata( $plugin_file, 'slug' );
+
+			return is_string( $slug ) && '' !== $slug ? $slug : Translations_API::get_plugin_slug( $plugin_file );
 		}
 
 		/**
