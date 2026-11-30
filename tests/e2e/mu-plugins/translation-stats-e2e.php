@@ -50,6 +50,13 @@ const TRANSLATION_STATS_E2E_REMOTE_PLUGINS = array(
  */
 const TRANSLATION_STATS_E2E_THEMES_PERCENT = 95;
 
+/**
+ * The percent translated of the installed themes with other stats, by theme slug.
+ */
+const TRANSLATION_STATS_E2E_THEMES = array(
+	'twentytwentyfour' => 62,
+);
+
 
 /**
  * Get the translation set of the Portuguese (Portugal) Locale, as in the translate.wordpress.org API.
@@ -125,7 +132,9 @@ function translation_stats_e2e_http( $preempt, $args, $url ) {
 		}
 
 		// The theme stats are in the project.
-		return translation_stats_e2e_response( 200, array( 'translation_sets' => array( translation_stats_e2e_translation_set( TRANSLATION_STATS_E2E_THEMES_PERCENT ) ) ) );
+		$percent = TRANSLATION_STATS_E2E_THEMES[ $slug ] ?? TRANSLATION_STATS_E2E_THEMES_PERCENT;
+
+		return translation_stats_e2e_response( 200, array( 'translation_sets' => array( translation_stats_e2e_translation_set( $percent ) ) ) );
 	}
 
 	// The installed and the not installed plugins, by slug.
