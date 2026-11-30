@@ -19,7 +19,7 @@
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.65.1",
-		"@vitest/coverage-v8": "^5.1.1",
+		"@vitest/coverage-v8": "^5.1.2",
 		"@wordpress/api-fetch": "^8.2.0",
 		"@wordpress/block-editor": "^20.1.0",
 		"@wordpress/blocks": "^17.0.0",
@@ -32,7 +32,7 @@
 		"@wordpress/server-side-render": "^7.2.0",
 		"jquery": "^3.8.0",
 		"jsdom": "^31.0.1",
-		"vite": "^8.3.8",
+		"vite": "^8.4.0",
 		"vitest": "^5.0.5"
 	},
 	"overrides": {
