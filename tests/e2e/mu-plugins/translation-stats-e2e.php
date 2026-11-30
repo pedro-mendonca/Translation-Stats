@@ -31,6 +31,21 @@ const TRANSLATION_STATS_E2E_PLUGINS = array(
 );
 
 /**
+ * The WordPress.org plugins not installed, found in the WordPress.org search, with their stats.
+ */
+const TRANSLATION_STATS_E2E_REMOTE_PLUGINS = array(
+	'remote-plugin' => array(
+		'name'  => 'Remote Plugin',
+		'stats' => array(
+			'dev'           => 20,
+			'dev-readme'    => 10,
+			'stable'        => 65,
+			'stable-readme' => 45,
+		),
+	),
+);
+
+/**
  * The percent translated of the WordPress.org themes: all the installed themes.
  */
 const TRANSLATION_STATS_E2E_THEMES_PERCENT = 95;
@@ -113,9 +128,15 @@ function translation_stats_e2e_http( $preempt, $args, $url ) {
 		return translation_stats_e2e_response( 200, array( 'translation_sets' => array( translation_stats_e2e_translation_set( TRANSLATION_STATS_E2E_THEMES_PERCENT ) ) ) );
 	}
 
+	// The installed and the not installed plugins, by slug.
+	$plugins = TRANSLATION_STATS_E2E_REMOTE_PLUGINS;
 	foreach ( TRANSLATION_STATS_E2E_PLUGINS as $plugin ) {
+		$plugins[ $plugin['slug'] ] = $plugin;
+	}
 
-		if ( $plugin['slug'] !== $slug ) {
+	foreach ( $plugins as $plugin_slug => $plugin ) {
+
+		if ( $plugin_slug !== $slug ) {
 			continue;
 		}
 
@@ -232,3 +253,46 @@ function translation_stats_e2e_translations_api( $result, $type ) {
 	);
 }
 add_filter( 'translations_api', 'translation_stats_e2e_translations_api', 10, 2 );
+
+
+/**
+ * Search the plugins and themes on WordPress.org, as the WordPress.org plugins and themes APIs: the not installed plugins, and no themes.
+ *
+ * @param false|object|array $result   Result, or false to request it.
+ * @param string             $action   API action.
+ * @param object             $args     API arguments, as the search.
+ *
+ * @return false|object|array   Search results, or the request for other actions.
+ */
+function translation_stats_e2e_projects_api( $result, $action, $args ) {
+
+	if ( 'query_themes' === $action ) {
+		return (object) array(
+			'info'   => array( 'results' => 0 ),
+			'themes' => array(),
+		);
+	}
+
+	if ( 'query_plugins' !== $action ) {
+		return $result;
+	}
+
+	$search  = isset( $args->search ) && is_string( $args->search ) ? $args->search : '';
+	$plugins = array();
+
+	foreach ( TRANSLATION_STATS_E2E_REMOTE_PLUGINS as $slug => $plugin ) {
+		if ( '' === $search || false !== stripos( $plugin['name'], $search ) ) {
+			$plugins[] = array(
+				'slug' => $slug,
+				'name' => $plugin['name'],
+			);
+		}
+	}
+
+	return (object) array(
+		'info'    => array( 'results' => count( $plugins ) ),
+		'plugins' => $plugins,
+	);
+}
+add_filter( 'plugins_api', 'translation_stats_e2e_projects_api', 10, 3 );
+add_filter( 'themes_api', 'translation_stats_e2e_projects_api', 10, 3 );
