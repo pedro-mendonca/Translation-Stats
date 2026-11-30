@@ -25,5 +25,8 @@ Thumbs.db
 # Built assets, with npm run build.
 /assets/build/
 
+# Playwright test results and storage state, with npm run test:e2e.
+/artifacts/
+
 # Plugin zip folder, with composer zip.
 /build-zip/

@@ -17,6 +17,7 @@ WordPress plugin that shows the translation stats of the installed plugins and t
 | `assets/lib/` | Third party libraries (GlotPress Locales). |
 | `tests/phpunit/` | PHPUnit tests, `includes/test-*.php` for the classes, test themes in `data/`. |
 | `tests/js/` | Vitest tests, `*.test.js`. |
+| `tests/e2e/` | Playwright end-to-end tests, `specs/*.spec.js`, with the `mu-plugins/` mocks of the WordPress.org APIs and the `plugins/` fixtures, mapped in `.wp-env.json`. |
 | `uninstall.php` | Deletes the plugin data, if set in the settings. |
 
 ### Main classes
@@ -48,6 +49,13 @@ WordPress plugin that shows the translation stats of the installed plugins and t
 | `composer test` | PHPUnit, single site, with the built assets. `composer test:multisite` for multisite. |
 | `composer zip` | Build, and zip the plugin files allowed by `.distignore`, as deployed to WordPress.org. |
 | `npm run test:unit` | Vitest. `npm run test:unit:coverage` for the coverage. |
+| `npm run wp-env start` and `npm run test:e2e` | Start the wp-env site, on port 8889 (requires Docker), and run the Playwright end-to-end tests, with the built assets. `npm run wp-env stop` to stop it. |
+
+### End-to-end tests
+
+* The tests run in the wp-env site, not in a development site: they change its settings.
+* The mu-plugin in `tests/e2e/mu-plugins` mocks the translate.wordpress.org API, the plugins and themes update checks, and the WordPress translations list, and blocks the other WordPress.org requests: the tests don't depend on the network. Add the stats of new fixtures there.
+* Set the settings with `setOptions()` from `tests/e2e/utils.js`, before each test.
 
 ### PHPUnit setup
 

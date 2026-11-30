@@ -1,0 +1,82 @@
+name: End-to-end Tests
+
+on:
+  pull_request:
+    branches: [ master, dev ]
+  push:
+    branches: [ master, dev ]
+    paths:
+      # The plugin code, assets and the end-to-end tests.
+      - '**.php'
+      - 'assets/src/**'
+      - 'tests/e2e/**'
+      # These files configure NPM, wp-env and Playwright. Changes could affect the outcome.
+      - 'package*.json'
+      - '.wp-env.json'
+      - 'playwright.config.js'
+      - '.nvmrc'
+      # Changes to workflow files should always verify all workflows are successful.
+      - '.github/workflows/*.yml'
+  # Allows you to run this workflow manually from the Actions tab.
+  workflow_dispatch:
+
+# Cancel superseded runs of pull requests. Runs on pushes to the branches are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+
+  # Runs the end-to-end tests with Playwright, through @wordpress/scripts, in a wp-env site.
+  #
+  # Performs the following steps:
+  # - Checks out the repository.
+  # - Installs NodeJS with caching for NPM.
+  # - Logs updated debug information.
+  # - Installs NPM dependencies, and builds the assets.
+  # - Installs the Playwright browser.
+  # - Starts the wp-env site.
+  # - Runs the end-to-end tests.
+  # - Uploads the HTML report: the screenshots of each test, and the traces of the failed tests.
+  e2e-tests:
+    name: End-to-end tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+
+      - name: Log debug information
+        run: |
+          npm --version
+          node --version
+          docker --version
+
+      - name: Install Dependencies and build the assets
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install the Playwright browser
+        run: npx playwright install chromium --with-deps
+
+      - name: Start the wp-env site
+        run: npm run wp-env start
+
+      - name: Run the end-to-end tests
+        run: npm run test:e2e
+
+      - name: Upload the end-to-end tests report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report
+          path: artifacts/report/
+          if-no-files-found: ignore
+          retention-days: 7
