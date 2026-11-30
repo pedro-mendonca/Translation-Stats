@@ -260,6 +260,12 @@ class Test_Settings extends Translation_Stats_TestCase {
 		$this->assertStringContainsString( 'name="translation_stats_nonce_check"', $html );
 		$this->assertStringContainsString( 'value="Save Changes"', $html );
 
+		// The default button of the form, before the Reset settings and Delete cache buttons.
+		$default_submit = strpos( $html, 'id="tstats-default-submit"' );
+		$this->assertIsInt( $default_submit );
+		$this->assertLessThan( strpos( $html, 'reset_settings' ), $default_submit );
+		$this->assertLessThan( strpos( $html, 'delete_transients' ), $default_submit );
+
 		// Debug info, in development mode.
 		$this->assertStringContainsString( 'PHP Version: <code>' . PHP_VERSION . '</code>', $html );
 		$this->assertStringContainsString( 'Settings database version: <code>' . TRANSLATION_STATS_SETTINGS_VERSION . '</code>', $html );
