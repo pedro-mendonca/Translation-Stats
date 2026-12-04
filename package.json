@@ -18,7 +18,7 @@
 		"url": "https://github.com/pedro-mendonca/Translation-Stats/issues"
 	},
 	"devDependencies": {
-		"@playwright/test": "^1.65.1",
+		"@playwright/test": "^1.65.2",
 		"@vitest/coverage-v8": "^5.1.2",
 		"@wordpress/api-fetch": "^8.2.0",
 		"@wordpress/block-editor": "^20.1.0",
