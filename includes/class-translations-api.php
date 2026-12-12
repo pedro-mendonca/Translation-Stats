@@ -9,6 +9,8 @@
 
 namespace Translation_Stats;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use WP_Error;
 
 // Exit if accessed directly.
@@ -23,6 +25,33 @@ if ( ! class_exists( __NAMESPACE__ . '\Translations_API' ) ) {
 	 * Class Translations_API.
 	 */
 	class Translations_API {
+
+		/**
+		 * The maximum attempts of a translate.WordPress.org API request, with the retries.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @var int
+		 */
+		const API_MAX_ATTEMPTS = 3;
+
+		/**
+		 * The maximum seconds to wait for the retries of a translate.WordPress.org API request.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @var int
+		 */
+		const API_MAX_RETRY_TIME = 5;
+
+		/**
+		 * Whether to retry the rate limited and unavailable translate.WordPress.org API requests, until the retries fail once in the page load.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @var bool
+		 */
+		private static $api_retry = true;
 
 		/**
 		 * Check if plugin is on WordPress.org by checking if ID (from Plugin wp.org info) exists in 'response' or 'no_update' in 'update_plugins' transient.
@@ -141,83 +170,123 @@ if ( ! class_exists( __NAMESPACE__ . '\Translations_API' ) ) {
 
 
 		/**
-		 * Request the translate.WordPress.org API with throttling and retries for rate limits and transient errors.
+		 * Get a translate.WordPress.org API URL, and retry if rate limited (429) or unavailable (503), for a few seconds at most.
+		 * The failed requests, as timeouts, aren't retried. After the retries fail once, the next requests of the same page load aren't retried.
 		 *
-		 * @since 2.1.2
+		 * Based on the pull request #946 by Koutarou ISHIKAWA (stein2nd).
+		 *
+		 * @since 2.2.0
 		 *
 		 * @param string $url   translate.WordPress.org API URL.
 		 *
-		 * @return array|WP_Error   The HTTP API response.
+		 * @return array|WP_Error   The translate.WordPress.org API response.
 		 */
 		public static function remote_get( $url ) {
 
-			static $last_request = 0.0;
+			$response = wp_remote_get( $url );
 
-			/**
-			 * Filters the minimum time between translate.WordPress.org API requests, in seconds.
-			 *
-			 * @since 2.1.2
-			 *
-			 * @param float $min_interval   Minimum interval between requests. Default 0.25.
-			 */
-			$min_interval = (float) apply_filters( 'translation_stats_api_min_interval', 0.25 );
+			$waited = 0;
 
-			/**
-			 * Filters the maximum number of attempts for each translate.WordPress.org API request.
-			 *
-			 * @since 2.1.2
-			 *
-			 * @param int $max_attempts   Maximum attempts. Default 3.
-			 */
-			$max_attempts = (int) apply_filters( 'translation_stats_api_max_attempts', 3 );
+			for ( $retry = 1; $retry < self::API_MAX_ATTEMPTS; $retry++ ) {
 
-			$args = array(
-				'timeout' => 15,
-			);
-
-			$response = null;
-
-			for ( $attempt = 1; $attempt <= $max_attempts; $attempt++ ) {
-
-				$now = microtime( true );
-				if ( $last_request > 0 && ( $now - $last_request ) < $min_interval ) {
-					usleep( (int) ( ( $min_interval - ( $now - $last_request ) ) * 1000000 ) );
+				if ( ! self::is_api_retryable( $response ) ) {
+					break;
 				}
 
-				$response = wp_remote_get( $url, $args );
-				$last_request = microtime( true );
+				$delay = self::api_retry_delay( $response, $retry );
 
-				if ( ! self::is_api_unavailable( $response ) ) {
-					return $response;
+				// Don't wait longer than the retry time, as the Retry-After of a long rate limit.
+				if ( is_null( $delay ) || $waited + $delay > self::API_MAX_RETRY_TIME ) {
+					break;
 				}
 
-				if ( $attempt < $max_attempts ) {
-					$delay = (int) pow( 2, $attempt );
-					if ( ! is_wp_error( $response ) && 429 === wp_remote_retrieve_response_code( $response ) ) {
-						$retry_after = wp_remote_retrieve_header( $response, 'retry-after' );
-						if ( is_numeric( $retry_after ) ) {
-							$delay = max( $delay, (int) $retry_after );
-						}
-					}
+				$waited += $delay;
 
-					/**
-					 * Filters the delay before retrying a translate.WordPress.org API request, in seconds.
-					 *
-					 * @since 2.1.2
-					 *
-					 * @param int          $delay      Delay before the next attempt.
-					 * @param int          $attempt    The failed attempt number.
-					 * @param array|WP_Error $response The HTTP API response from the failed attempt.
-					 */
-					$delay = (int) apply_filters( 'translation_stats_api_retry_delay', min( $delay, 30 ), $attempt, $response );
+				/**
+				 * Filters the seconds to wait before retrying a translate.WordPress.org API request.
+				 * The retry time limit counts the delay before this filter.
+				 *
+				 * @since 2.2.0
+				 *
+				 * @param int            $delay      Seconds to wait.
+				 * @param int            $retry      Retry number, from 1.
+				 * @param array|WP_Error $response   The rate limited or unavailable response.
+				 */
+				$delay = max( 0, intval( apply_filters( 'translation_stats_api_retry_delay', $delay, $retry, $response ) ) );
 
-					if ( $delay > 0 ) {
-						sleep( $delay );
-					}
+				if ( $delay > 0 ) {
+					sleep( $delay );
 				}
+
+				$response = wp_remote_get( $url );
+			}
+
+			// Don't retry the next requests, as the API is still unavailable.
+			if ( self::is_api_retryable( $response ) ) {
+				self::$api_retry = false;
 			}
 
 			return $response;
+		}
+
+
+		/**
+		 * Check if the translate.WordPress.org API request can be retried: rate limited (429) or unavailable (503),
+		 * unless the retries already failed in this page load.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @param array|WP_Error $response   The translate.WordPress.org API response.
+		 *
+		 * @return bool   True if the request can be retried.
+		 */
+		public static function is_api_retryable( $response ) {
+
+			if ( ! self::$api_retry || is_wp_error( $response ) ) {
+				return false;
+			}
+
+			return in_array( wp_remote_retrieve_response_code( $response ), array( 429, 503 ), true );
+		}
+
+
+		/**
+		 * Get the seconds to wait before retrying a translate.WordPress.org API request:
+		 * the Retry-After header, in seconds or as an HTTP date (e.g. 'Wed, 21 Oct 2026 07:28:00 GMT'), or 1 and 2 seconds.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @param array|WP_Error $response   The rate limited or unavailable response.
+		 * @param int            $retry      Retry number, from 1.
+		 *
+		 * @return int|null   Seconds to wait, or null if the request failed or the Retry-After header is invalid.
+		 */
+		public static function api_retry_delay( $response, $retry ) {
+
+			if ( is_wp_error( $response ) ) {
+				return null;
+			}
+
+			$retry_after = wp_remote_retrieve_header( $response, 'retry-after' );
+
+			if ( is_array( $retry_after ) ) {
+				$retry_after = (string) end( $retry_after );
+			}
+
+			$retry_after = trim( $retry_after );
+
+			if ( '' === $retry_after ) {
+				return (int) pow( 2, $retry - 1 );
+			}
+
+			if ( preg_match( '/^\d+$/', $retry_after ) ) {
+				return intval( $retry_after );
+			}
+
+			// Only the HTTP date format, as other date formats aren't valid.
+			$date = DateTimeImmutable::createFromFormat( 'D, d M Y H:i:s \G\M\T', $retry_after, new DateTimeZone( 'UTC' ) );
+
+			return false === $date ? null : max( 0, $date->getTimestamp() - time() );
 		}
 
 

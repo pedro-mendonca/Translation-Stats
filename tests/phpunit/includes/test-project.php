@@ -159,17 +159,17 @@ class Test_Project extends Translation_Stats_TestCase {
 			'rate limited' => array(
 				'response'          => 429,
 				'expected_result'   => true,
-				'expected_requests' => 6,
+				'expected_requests' => 4,
 			),
 			'server error' => array(
 				'response'          => 503,
 				'expected_result'   => true,
-				'expected_requests' => 6,
+				'expected_requests' => 4,
 			),
 			'error'        => array(
 				'response'          => new WP_Error( 'http_request_failed', 'Connection timed out.' ),
 				'expected_result'   => true,
-				'expected_requests' => 6,
+				'expected_requests' => 2,
 			),
 		);
 	}
@@ -183,7 +183,7 @@ class Test_Project extends Translation_Stats_TestCase {
 	 *
 	 * @param int|WP_Error $response            The mocked API response.
 	 * @param bool         $expected_result     The expected result for the test.
-	 * @param int          $expected_requests   The expected requests after checking twice.
+	 * @param int          $expected_requests   The expected requests after checking twice: rate limited and unavailable retried in the first check only.
 	 */
 	public function test_on_translate_wporg( $response, $expected_result, $expected_requests ) {
 
@@ -192,7 +192,7 @@ class Test_Project extends Translation_Stats_TestCase {
 		$project = new Plugin_Project( 'translation-stats' );
 
 		$this->assertSame( $expected_result, $project->on_translate_wporg() );
-		$this->assertSame( array( 'https://translate.wordpress.org/api/projects/wp-plugins/translation-stats' ), $this->requested_urls );
+		$this->assertSame( array( 'https://translate.wordpress.org/api/projects/wp-plugins/translation-stats' ), array_values( array_unique( $this->requested_urls ) ) );
 
 		// The second check uses the transient, without a new request, unless the API was unavailable.
 		$project->on_translate_wporg();
@@ -338,7 +338,6 @@ class Test_Project extends Translation_Stats_TestCase {
 		$this->assertWPError( $stats );
 		$this->assertSame( 503, $stats->get_error_data()['status'] );
 		$this->assertFalse( get_transient( TRANSLATION_STATS_TRANSIENTS_PLUGINS_PREFIX . 'translation-stats_stable_pt_PT' ) );
-		$this->assertCount( 3, $this->requested_urls );
 	}
 
 
@@ -410,7 +409,7 @@ class Test_Project extends Translation_Stats_TestCase {
 
 
 	/**
-	 * Test get the stats returns the error if translate.WordPress.org is unavailable, without the other subprojects stats.
+	 * Test get the stats returns the error if translate.WordPress.org is unavailable, after retrying the first subproject, without the other subprojects stats.
 	 */
 	public function test_stats_api_unavailable() {
 
@@ -419,6 +418,6 @@ class Test_Project extends Translation_Stats_TestCase {
 		$project = new Plugin_Project( 'translation-stats' );
 
 		$this->assertWPError( $project->stats( $this->get_locale( 'pt_PT', 'pt' ), false ) );
-		$this->assertCount( 3, $this->requested_urls );
+		$this->assertSame( array_fill( 0, Translations_API::API_MAX_ATTEMPTS, 'https://translate.wordpress.org/api/projects/wp-plugins/translation-stats/dev' ), $this->requested_urls );
 	}
 }

@@ -121,6 +121,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Project' ) ) {
 		 * Get the project, or one of its subprojects, from translate.WordPress.org API.
 		 *
 		 * @since 2.0.0
+		 * @since 2.2.0 Retry the rate limited and unavailable requests.
 		 *
 		 * @param string $subproject_slug   Subproject slug, or empty for the project.
 		 *
