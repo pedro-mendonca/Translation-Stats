@@ -6,7 +6,7 @@
  */
 
 /**
- * Projects REST API test case, for plugins and themes.
+ * Projects REST API test case, for plugins, themes and WordPress core.
  */
 class Test_Projects_REST extends Translation_Stats_TestCase {
 
@@ -25,6 +25,14 @@ class Test_Projects_REST extends Translation_Stats_TestCase {
 	 * @var string
 	 */
 	const THEME_ROUTE = '/translation-stats/v1/themes/twentytwentyfive/stats';
+
+
+	/**
+	 * The WordPress core translation stats route.
+	 *
+	 * @var string
+	 */
+	const CORE_ROUTE = '/translation-stats/v1/core/stats';
 
 
 	/**
@@ -116,6 +124,7 @@ class Test_Projects_REST extends Translation_Stats_TestCase {
 	public function test_register_route() {
 
 		$this->assertArrayHasKey( '/translation-stats/v1/(?P<type>plugins|themes)/(?P<slug>[a-z0-9_-]+)/stats', rest_get_server()->get_routes() );
+		$this->assertArrayHasKey( self::CORE_ROUTE, rest_get_server()->get_routes() );
 	}
 
 
@@ -128,6 +137,9 @@ class Test_Projects_REST extends Translation_Stats_TestCase {
 
 		$this->assertSame( 10, has_action( 'rest_api_init', array( $translation_stats, 'register_rest_routes' ) ) );
 		$this->assertFalse( has_action( 'rest_api_init', array( new Translation_Stats\Plugins(), 'register_rest_routes' ) ) );
+		$this->assertInstanceOf( WP_REST_Controller::class, new Translation_Stats\Projects_REST_Controller( new Translation_Stats\Plugins(), new Translation_Stats\Themes(), new Translation_Stats\Core() ) );
+
+		// Compatible with the constructor before the WordPress core instance.
 		$this->assertInstanceOf( WP_REST_Controller::class, new Translation_Stats\Projects_REST_Controller( new Translation_Stats\Plugins(), new Translation_Stats\Themes() ) );
 	}
 
@@ -146,7 +158,7 @@ class Test_Projects_REST extends Translation_Stats_TestCase {
 		$this->assertTrue( $schema['properties']['html']['readonly'] );
 
 		// The schema is built once, and then reused.
-		$controller = new Translation_Stats\Projects_REST_Controller( new Translation_Stats\Plugins(), new Translation_Stats\Themes() );
+		$controller = new Translation_Stats\Projects_REST_Controller( new Translation_Stats\Plugins(), new Translation_Stats\Themes(), new Translation_Stats\Core() );
 
 		$this->assertSame( $controller->get_item_schema(), $controller->get_item_schema() );
 	}
@@ -375,5 +387,242 @@ class Test_Projects_REST extends Translation_Stats_TestCase {
 
 		$this->assertSame( 503, $response->get_status() );
 		$this->assertSame( 'translation_stats_api_unavailable', $response->get_data()['code'] );
+	}
+
+	/**
+	 * Get the requested translate.WordPress.org URLs, without the WordPress translations list of the locales.
+	 *
+	 * @return array<int, string>   The requested translate.WordPress.org URLs.
+	 */
+	private function translate_requests() {
+		return array_values(
+			array_filter(
+				$this->requested_urls,
+				function ( $url ) {
+					return 0 === strpos( $url, 'https://translate.wordpress.org/' );
+				}
+			)
+		);
+	}
+
+
+	/**
+	 * Set the WordPress core version projects of translate.WordPress.org, cached and in the API, with the installed version.
+	 * The API mock returns the version projects and the stats for all the requests.
+	 *
+	 * @param array<string, string> $cached   The cached version projects, by slug. Defaults to the installed version.
+	 *
+	 * @return string   The installed version branch ( e.g. '7.1.x' ).
+	 */
+	private function set_core_versions( $cached = null ) {
+
+		$branch = Translation_Stats\Core_Project::version_branch( get_bloginfo( 'version' ) );
+
+		set_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'versions', $cached ?? array( $branch => $branch ) );
+
+		$this->mock_translate_api(
+			200,
+			array(
+				'sub_projects'     => array(
+					array(
+						'slug' => 'dev',
+						'name' => '99.0.x - Development',
+					),
+					array(
+						'slug' => $branch,
+						'name' => $branch,
+					),
+				),
+				'translation_sets' => array(
+					array(
+						'locale'             => 'pt',
+						'slug'               => 'default',
+						'percent_translated' => 95,
+						'current_count'      => 95,
+						'waiting_count'      => 0,
+						'fuzzy_count'        => 0,
+						'untranslated_count' => 5,
+					),
+				),
+			)
+		);
+
+		return $branch;
+	}
+
+
+	/**
+	 * Data provider.
+	 *
+	 * @var array
+	 */
+	public function provide_test_core_request_denied() {
+		return array(
+			'logged out' => array(
+				'role'   => '',
+				'status' => 401,
+			),
+			'editor'     => array(
+				'role'   => 'editor',
+				'status' => 403,
+			),
+		);
+	}
+
+
+	/**
+	 * Test the WordPress core translation stats require a user who can access the Updates screen.
+	 *
+	 * @dataProvider provide_test_core_request_denied
+	 *
+	 * @param string $role     User role, or empty for logged out.
+	 * @param int    $status   The expected response status.
+	 */
+	public function test_core_request_denied( $role, $status ) {
+
+		if ( '' !== $role ) {
+			$this->login( $role );
+		}
+
+		$response = $this->request( self::CORE_ROUTE );
+
+		$this->assertSame( $status, $response->get_status() );
+		$this->assertSame( array(), $this->requested_urls );
+	}
+
+
+	/**
+	 * Test the WordPress core translation stats are returned with permission, for each subproject of the installed version.
+	 */
+	public function test_core_request_allowed() {
+
+		$this->login( 'administrator' );
+
+		$branch = $this->set_core_versions();
+
+		$response = $this->request( self::CORE_ROUTE );
+
+		$this->assertSame( 200, $response->get_status() );
+		// The version projects are refreshed with the new stats.
+		$this->assertSame(
+			array(
+				'https://translate.wordpress.org/api/projects/wp/',
+				'https://translate.wordpress.org/api/projects/wp/' . $branch,
+				'https://translate.wordpress.org/api/projects/wp/' . $branch . '/admin',
+				'https://translate.wordpress.org/api/projects/wp/' . $branch . '/admin/network',
+				'https://translate.wordpress.org/api/projects/wp/' . $branch . '/cc',
+			),
+			$this->translate_requests()
+		);
+		$this->assertStringContainsString( 'data-slug="' . $branch . '"', $response->get_data()['html'] );
+		$this->assertSame( 4, substr_count( $response->get_data()['html'], '<span class="subproject-bar__percentage">95%</span>' ) );
+		$this->assertStringContainsString( 'Continents &amp; Cities', $response->get_data()['html'] );
+		$this->assertNull( $response->get_data()['percent'] );
+
+		// The cached stats, without refreshing the version projects.
+		$this->requested_urls = array();
+
+		$this->assertSame( 200, $this->request( self::CORE_ROUTE )->get_status() );
+		$this->assertSame( array(), $this->translate_requests() );
+
+		// Forcing the update refreshes the version projects.
+		$this->assertSame( 200, $this->request( self::CORE_ROUTE, array( 'force' => true ) )->get_status() );
+		$this->assertSame( 'https://translate.wordpress.org/api/projects/wp/', $this->translate_requests()[0] );
+		$this->assertCount( 5, $this->translate_requests() );
+	}
+
+
+	/**
+	 * Test the cached version projects are refreshed when the installed version moved, as after a WordPress release.
+	 */
+	public function test_core_request_versions_refreshed() {
+
+		$this->login( 'administrator' );
+
+		// Cached before the release: the installed version is still Development.
+		$branch = Translation_Stats\Core_Project::version_branch( get_bloginfo( 'version' ) );
+		$this->set_core_versions( array( 'dev' => $branch . ' - Development' ) );
+
+		$response = $this->request( self::CORE_ROUTE );
+
+		// After the release: the installed version has its branch, and Development is the next version.
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertStringContainsString( 'data-slug="' . $branch . '"', $response->get_data()['html'] );
+		$this->assertNotContains( 'https://translate.wordpress.org/api/projects/wp/dev', $this->translate_requests() );
+		$this->assertSame( $branch, get_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'versions' )[ $branch ] );
+	}
+
+
+	/**
+	 * Test the WordPress core request returns an error when translate.WordPress.org is unavailable, for the stats or the version projects.
+	 */
+	public function test_core_request_api_unavailable() {
+
+		$this->login( 'administrator' );
+
+		$this->set_core_versions();
+		$this->mock_translate_api( 503 );
+
+		$response = $this->request( self::CORE_ROUTE );
+
+		$this->assertSame( 503, $response->get_status() );
+		$this->assertSame( 'translation_stats_api_unavailable', $response->get_data()['code'] );
+
+		// Without the cached version projects.
+		delete_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'versions' );
+
+		$response = $this->request( self::CORE_ROUTE );
+
+		$this->assertSame( 503, $response->get_status() );
+		$this->assertSame( 'translation_stats_api_unavailable', $response->get_data()['code'] );
+		$this->assertContains( 'https://translate.wordpress.org/api/projects/wp/', $this->translate_requests() );
+
+		// The version projects available, and the stats unavailable, after the API mock.
+		$branch = $this->set_core_versions();
+
+		add_filter(
+			'pre_http_request',
+			function ( $preempt, $args, $url ) {
+				if ( 'https://translate.wordpress.org/api/projects/wp/' === $url ) {
+					return $preempt;
+				}
+				return array(
+					'headers'  => array(),
+					'body'     => '',
+					'response' => array(
+						'code'    => 503,
+						'message' => 'Service Unavailable',
+					),
+					'cookies'  => array(),
+					'filename' => null,
+				);
+			},
+			20,
+			3
+		);
+
+		$response = $this->request( self::CORE_ROUTE );
+
+		$this->assertSame( 503, $response->get_status() );
+		$this->assertSame( 'translation_stats_api_unavailable', $response->get_data()['code'] );
+		$this->assertFalse( get_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . $branch . '_pt_PT' ) );
+	}
+
+
+	/**
+	 * Test the WordPress core request returns an error when the installed version isn't on translate.WordPress.org.
+	 */
+	public function test_core_request_not_found() {
+
+		$this->login( 'administrator' );
+
+		set_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'versions', array( '5.0.x' => '5.0.x' ) );
+
+		$response = $this->request( self::CORE_ROUTE );
+
+		// Not found after refreshing the version projects, without the stats requests.
+		$this->assertSame( 404, $response->get_status() );
+		$this->assertSame( 'translation_stats_core_not_found', $response->get_data()['code'] );
+		$this->assertSame( array( 'https://translate.wordpress.org/api/projects/wp/' ), $this->translate_requests() );
 	}
 }

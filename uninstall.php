@@ -45,9 +45,10 @@ function translation_stats_uninstall() {
 		delete_option( 'tstats_settings' );
 		// Delete the settings update notice transient.
 		delete_transient( 'translation_stats_settings_updated' );
-		// Delete transients, of the plugins and themes.
+		// Delete transients, of the plugins, themes and WordPress core.
 		translation_stats_uninstall_delete_transients( 'translation_stats_plugin_' );
 		translation_stats_uninstall_delete_transients( 'translation_stats_theme_' );
+		translation_stats_uninstall_delete_transients( 'translation_stats_core_' );
 	}
 }
 
