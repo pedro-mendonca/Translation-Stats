@@ -39,6 +39,14 @@ if ( ! class_exists( __NAMESPACE__ . '\Translation_Stats' ) ) {
 
 
 		/**
+		 * WordPress core instance, for the REST API.
+		 *
+		 * @var Core
+		 */
+		protected $core;
+
+
+		/**
 		 * Constructor.
 		 */
 		public function __construct() {
@@ -67,6 +75,9 @@ if ( ! class_exists( __NAMESPACE__ . '\Translation_Stats' ) ) {
 			// Initialize the themes translation stats.
 			$this->themes = new Themes();
 
+			// Initialize the WordPress core translation stats.
+			$this->core = new Core();
+
 			// Initialize the Translation Stats block, and its cache and background loading.
 			new Stats_Block();
 			new Stats_Block_Cache();
@@ -90,7 +101,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Translation_Stats' ) ) {
 		 */
 		public function register_rest_routes() {
 
-			$projects_controller = new Projects_REST_Controller( $this->plugins, $this->themes );
+			$projects_controller = new Projects_REST_Controller( $this->plugins, $this->themes, $this->core );
 			$projects_controller->register_routes();
 
 			$block_controller = new Stats_Block_REST_Controller();

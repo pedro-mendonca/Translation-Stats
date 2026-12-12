@@ -328,6 +328,41 @@ if ( ! class_exists( __NAMESPACE__ . '\Translations_API' ) ) {
 
 
 		/**
+		 * Get the translate.wordpress.org WordPress core subprojects of a version, with 'slug' and 'name'.
+		 * The empty slug is the version project itself, with the front end and the shared strings.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @param string $name   Name of the version project ( e.g. '7.1.x' ).
+		 *
+		 * @return array<int, array{slug: string, name: string}>   WordPress core subprojects.
+		 */
+		public static function core_subprojects( $name ) {
+			return array(
+				array(
+					'slug' => '',
+					'name' => $name,
+				),
+				array(
+					'slug' => 'admin',
+					/* translators: Subproject name in translate.wordpress.org, do not translate! */
+					'name' => _x( 'Administration', 'Subproject name', 'translation-stats' ),
+				),
+				array(
+					'slug' => 'admin/network',
+					/* translators: Subproject name in translate.wordpress.org, do not translate! */
+					'name' => _x( 'Network Admin', 'Subproject name', 'translation-stats' ),
+				),
+				array(
+					'slug' => 'cc',
+					/* translators: Subproject name in translate.wordpress.org, do not translate! */
+					'name' => _x( 'Continents & Cities', 'Subproject name', 'translation-stats' ),
+				),
+			);
+		}
+
+
+		/**
 		 * Get the translate site URL.
 		 *
 		 * Example for WordPress.org plugins URL (normal URL, not API URL):

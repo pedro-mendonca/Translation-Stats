@@ -281,7 +281,8 @@ if ( ! class_exists( __NAMESPACE__ . '\Settings_Section_Debug' ) ) {
 
 			$transients = array_merge(
 				$this->transients->get_transients( TRANSLATION_STATS_TRANSIENTS_PLUGINS_PREFIX ),
-				$this->transients->get_transients( TRANSLATION_STATS_TRANSIENTS_THEMES_PREFIX )
+				$this->transients->get_transients( TRANSLATION_STATS_TRANSIENTS_THEMES_PREFIX ),
+				$this->transients->get_transients( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX )
 			);
 
 			?>
@@ -293,7 +294,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Settings_Section_Debug' ) ) {
 				printf(
 					/* translators: %s: Prefix Name. */
 					esc_html__( 'Transients Prefix: %s', 'translation-stats' ),
-					'<code>' . esc_html( TRANSLATION_STATS_TRANSIENTS_PLUGINS_PREFIX ) . '</code> <code>' . esc_html( TRANSLATION_STATS_TRANSIENTS_THEMES_PREFIX ) . '</code>'
+					'<code>' . esc_html( TRANSLATION_STATS_TRANSIENTS_PLUGINS_PREFIX ) . '</code> <code>' . esc_html( TRANSLATION_STATS_TRANSIENTS_THEMES_PREFIX ) . '</code> <code>' . esc_html( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX ) . '</code>'
 				);
 				?>
 			</p>

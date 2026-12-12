@@ -137,6 +137,7 @@ class Test_Settings extends Translation_Stats_TestCase {
 
 		set_transient( TRANSLATION_STATS_TRANSIENTS_PLUGINS_PREFIX . 'translation-stats', true );
 		set_transient( TRANSLATION_STATS_TRANSIENTS_THEMES_PREFIX . 'twentytwentyfive', true );
+		set_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'versions', array() );
 
 		$settings = new Settings();
 
@@ -145,6 +146,7 @@ class Test_Settings extends Translation_Stats_TestCase {
 
 		$this->assertTrue( get_transient( TRANSLATION_STATS_TRANSIENTS_PLUGINS_PREFIX . 'translation-stats' ) );
 		$this->assertTrue( get_transient( TRANSLATION_STATS_TRANSIENTS_THEMES_PREFIX . 'twentytwentyfive' ) );
+		$this->assertSame( array(), get_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'versions' ) );
 
 		$this->submit_action( 'delete_transients' );
 
@@ -152,9 +154,10 @@ class Test_Settings extends Translation_Stats_TestCase {
 		$settings->transients_delete_callback();
 		$output = ob_get_clean();
 
-		// The plugins and themes transients.
+		// The plugins, themes and WordPress core transients.
 		$this->assertFalse( get_transient( TRANSLATION_STATS_TRANSIENTS_PLUGINS_PREFIX . 'translation-stats' ) );
 		$this->assertFalse( get_transient( TRANSLATION_STATS_TRANSIENTS_THEMES_PREFIX . 'twentytwentyfive' ) );
+		$this->assertFalse( get_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'versions' ) );
 		$this->assertStringContainsString( 'Cache cleaned successfully.', $output );
 	}
 

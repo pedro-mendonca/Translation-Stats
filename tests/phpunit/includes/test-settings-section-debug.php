@@ -68,13 +68,15 @@ class Test_Settings_Section_Debug extends Translation_Stats_TestCase {
 
 		set_transient( TRANSLATION_STATS_TRANSIENTS_PLUGINS_PREFIX . 'translation-stats', true );
 		set_transient( TRANSLATION_STATS_TRANSIENTS_THEMES_PREFIX . 'twentytwentyfive', true );
+		set_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'versions', array() );
 
 		$html = $this->render( 'debug_info__transients' );
 
-		// The plugins and themes prefixes and transients.
-		$this->assertStringContainsString( '<code>' . TRANSLATION_STATS_TRANSIENTS_PLUGINS_PREFIX . '</code> <code>' . TRANSLATION_STATS_TRANSIENTS_THEMES_PREFIX . '</code>', $html );
+		// The plugins, themes and WordPress core prefixes and transients.
+		$this->assertStringContainsString( '<code>' . TRANSLATION_STATS_TRANSIENTS_PLUGINS_PREFIX . '</code> <code>' . TRANSLATION_STATS_TRANSIENTS_THEMES_PREFIX . '</code> <code>' . TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . '</code>', $html );
 		$this->assertStringContainsString( '&quot;' . TRANSLATION_STATS_TRANSIENTS_PLUGINS_PREFIX . 'translation-stats&quot;', $html );
 		$this->assertStringContainsString( '&quot;' . TRANSLATION_STATS_TRANSIENTS_THEMES_PREFIX . 'twentytwentyfive&quot;', $html );
+		$this->assertStringContainsString( '&quot;' . TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'versions&quot;', $html );
 		$this->assertStringNotContainsString( 'No transients found.', $html );
 	}
 }

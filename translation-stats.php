@@ -67,6 +67,9 @@ define( 'TRANSLATION_STATS_TRANSIENTS_PLUGINS_PREFIX', 'translation_stats_plugin
 // Set Translation Stats themes transients prefix.
 define( 'TRANSLATION_STATS_TRANSIENTS_THEMES_PREFIX', 'translation_stats_theme_' );
 
+// Set Translation Stats WordPress core transients prefix.
+define( 'TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX', 'translation_stats_core_' );
+
 // Set Translation Stats transients default 24h expiration for Translations data.
 define( 'TRANSLATION_STATS_TRANSIENTS_TRANSLATIONS_EXPIRATION', DAY_IN_SECONDS );
 

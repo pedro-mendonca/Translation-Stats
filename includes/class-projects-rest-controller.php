@@ -25,7 +25,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Projects_REST_Controller' ) ) {
 	/**
 	 * Class Projects_REST_Controller.
 	 *
-	 * REST API controller to load the plugins and themes translation stats widget content.
+	 * REST API controller to load the plugins, themes and WordPress core translation stats widget content.
 	 */
 	class Projects_REST_Controller extends WP_REST_Controller {
 
@@ -48,6 +48,13 @@ if ( ! class_exists( __NAMESPACE__ . '\Projects_REST_Controller' ) ) {
 		);
 
 		/**
+		 * Capabilities to load the WordPress core translation stats, any of them, as to access the Updates screen where they are shown.
+		 *
+		 * @var array<int, string>
+		 */
+		const CORE_CAPABILITIES = array( 'update_core', 'update_plugins', 'update_themes', 'update_languages' );
+
+		/**
 		 * Plugins instance, to render the plugins translation stats.
 		 *
 		 * @var Plugins
@@ -61,17 +68,28 @@ if ( ! class_exists( __NAMESPACE__ . '\Projects_REST_Controller' ) ) {
 		 */
 		protected $themes;
 
+		/**
+		 * WordPress core instance, to render the WordPress core translation stats.
+		 *
+		 * @var Core
+		 */
+		protected $core;
+
 
 		/**
 		 * Constructor.
 		 *
-		 * @param Plugins $plugins   Plugins instance, to render the plugins translation stats.
-		 * @param Themes  $themes    Themes instance, to render the themes translation stats.
+		 * @since 2.2.0 Added the WordPress core instance.
+		 *
+		 * @param Plugins   $plugins   Plugins instance, to render the plugins translation stats.
+		 * @param Themes    $themes    Themes instance, to render the themes translation stats.
+		 * @param Core|null $core      Optional. WordPress core instance, to render the WordPress core translation stats. Defaults to a new instance.
 		 */
-		public function __construct( $plugins, $themes ) {
+		public function __construct( $plugins, $themes, $core = null ) {
 
 			$this->plugins   = $plugins;
 			$this->themes    = $themes;
+			$this->core      = $core ?? new Core();
 			$this->namespace = self::REST_NAMESPACE;
 			$this->rest_base = '(?P<type>' . implode( '|', array_keys( self::CAPABILITIES ) ) . ')';
 		}
@@ -82,10 +100,31 @@ if ( ! class_exists( __NAMESPACE__ . '\Projects_REST_Controller' ) ) {
 		 *
 		 * @since 1.4.0   Registered by Plugins::register_rest_routes().
 		 * @since 2.0.0   Moved to the REST API controller, for plugins and themes.
+		 * @since 2.2.0   Added the WordPress core route, for the installed WordPress version.
 		 *
 		 * @return void
 		 */
 		public function register_routes() {
+
+			register_rest_route(
+				self::REST_NAMESPACE,
+				'/core/stats',
+				array(
+					array(
+						'methods'             => WP_REST_Server::READABLE,
+						'callback'            => array( $this, 'get_core_item' ),
+						'permission_callback' => array( $this, 'get_core_item_permissions_check' ),
+						'args'                => array(
+							'force' => array(
+								'description' => __( 'Force getting new stats instead of the cached ones.', 'translation-stats' ),
+								'type'        => 'boolean',
+								'default'     => false,
+							),
+						),
+					),
+					'schema' => array( $this, 'get_public_item_schema' ),
+				)
+			);
 
 			register_rest_route(
 				self::REST_NAMESPACE,
@@ -196,6 +235,64 @@ if ( ! class_exists( __NAMESPACE__ . '\Projects_REST_Controller' ) ) {
 
 
 		/**
+		 * Check if the user can access the Updates screen, where the WordPress core translation stats are shown.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @return true|WP_Error   True if the user can access the WordPress core stats, otherwise WP_Error.
+		 */
+		public function get_core_item_permissions_check() {
+
+			foreach ( self::CORE_CAPABILITIES as $capability ) {
+				if ( current_user_can( $capability ) ) {
+					return true;
+				}
+			}
+
+			return new WP_Error(
+				'rest_forbidden',
+				__( 'Sorry, you are not allowed to load these translation stats.', 'translation-stats' ),
+				array( 'status' => rest_authorization_required_code() )
+			);
+		}
+
+
+		/**
+		 * Load the WordPress core translation stats widget content, of the installed WordPress version.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @param WP_REST_Request $request   The REST API request.
+		 *
+		 * @return WP_REST_Response|WP_Error   Response with the widget content HTML, or WP_Error if translate.WordPress.org is unavailable or the version isn't on it.
+		 */
+		public function get_core_item( $request ) {
+
+			$html = '';
+
+			$locale = Translations_API::locale( Utils::translation_language() );
+
+			if ( ! is_null( $locale ) ) {
+
+				ob_start();
+				$result = $this->core->core_widget_content_stats( $locale, (bool) $request['force'] );
+				$html   = (string) ob_get_clean();
+
+				if ( is_wp_error( $result ) ) {
+					return $result;
+				}
+			}
+
+			return rest_ensure_response(
+				array(
+					'html'    => $html,
+					'percent' => null,
+				)
+			);
+		}
+
+
+		/**
 		 * Get the project translation stats response schema.
 		 *
 		 * @since 2.0.0
@@ -220,7 +317,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Projects_REST_Controller' ) ) {
 						'readonly'    => true,
 					),
 					'percent' => array(
-						'description' => __( 'Percent translated of the theme, or null for plugins.', 'translation-stats' ),
+						'description' => __( 'Percent translated of the theme, or null for plugins and WordPress core.', 'translation-stats' ),
 						'type'        => array( 'integer', 'null' ),
 						'context'     => array( 'view' ),
 						'readonly'    => true,
