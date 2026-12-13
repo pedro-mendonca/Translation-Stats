@@ -84,7 +84,8 @@ jobs:
           - '6.8'
           - '6.9'
           - '7.0'
-          - '7.1' # Latest version.
+          - '7.1'
+          - '7.2' # Latest version.
 
         include:
 
