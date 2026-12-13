@@ -336,16 +336,13 @@ export function localeProjectUrl( attributes, localeSlug, versions = [] ) {
  *
  * @return {Array<{slug: string, name: string}>} Stats bars subprojects.
  */
-export function placeholderSubprojects(
-	attributes,
-	name,
-	coreSubprojects = []
-) {
+export function placeholderSubprojects( attributes, name, coreSubprojects ) {
 	if ( 'wp' === attributes.type ) {
-		const selected = coreSubprojects.filter( ( subproject ) =>
+		const core = coreSubprojects || [];
+		const selected = core.filter( ( subproject ) =>
 			attributes.subprojects.includes( subproject.slug )
 		);
-		return selected.length ? selected : coreSubprojects;
+		return selected.length ? selected : core;
 	}
 
 	if ( 'themes' === attributes.type ) {
