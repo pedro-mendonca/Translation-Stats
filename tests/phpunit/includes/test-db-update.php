@@ -207,6 +207,56 @@ class Test_DB_Update extends Translation_Stats_TestCase {
 
 
 	/**
+	 * Get the settings of version 2.0, before the WordPress core setting.
+	 *
+	 * @return array   Settings of version 2.0.
+	 */
+	private function get_settings_v2() {
+		return array(
+			'settings' => array(
+				'show_warnings'            => true,
+				'translation_language'     => 'pt_PT',
+				'delete_data_on_uninstall' => false,
+				'transients_expiration'    => DAY_IN_SECONDS,
+				'settings_version'         => '2.0',
+			),
+			'plugins'  => array(
+				'translation-stats' => array(
+					'enabled' => 'true',
+					'stable'  => 'true',
+				),
+			),
+		);
+	}
+
+
+	/**
+	 * Test update the settings from version 2.0 to version 2.1, showing the WordPress core translation stats.
+	 */
+	public function test_settings_update_v2_to_v2_1() {
+
+		$settings_v2 = $this->get_settings_v2();
+
+		update_option( TRANSLATION_STATS_WP_OPTION, $settings_v2 );
+
+		$db_update = new DB_Update();
+		$db_update->settings_update_v2_to_v2_1();
+
+		$settings_v2['settings']['settings_version'] = '2.1';
+		$settings_v2['settings']['show_core']        = true;
+
+		$this->assertSame( $settings_v2, get_option( TRANSLATION_STATS_WP_OPTION ) );
+
+		// Without settings.
+		delete_option( TRANSLATION_STATS_WP_OPTION );
+
+		$db_update->settings_update_v2_to_v2_1();
+
+		$this->assertFalse( get_option( TRANSLATION_STATS_WP_OPTION ) );
+	}
+
+
+	/**
 	 * Data provider.
 	 *
 	 * @var array
@@ -220,6 +270,10 @@ class Test_DB_Update extends Translation_Stats_TestCase {
 			'from version 1.0' => array(
 				'settings'          => $this->get_settings_v1(),
 				'installed_version' => '1.0',
+			),
+			'from version 2.0' => array(
+				'settings'          => $this->get_settings_v2(),
+				'installed_version' => '2.0',
 			),
 		);
 	}
@@ -252,7 +306,8 @@ class Test_DB_Update extends Translation_Stats_TestCase {
 			array(
 				'settings' => array(
 					'delete_data_on_uninstall' => '0.0' === $installed_version,
-					'settings_version'         => '2.0',
+					'settings_version'         => '2.1',
+					'show_core'                => true,
 					'show_warnings'            => true,
 					'transients_expiration'    => DAY_IN_SECONDS,
 					'translation_language'     => 'pt_PT',
@@ -309,7 +364,7 @@ class Test_DB_Update extends Translation_Stats_TestCase {
 		$output = (string) ob_get_clean();
 
 		$this->assertStringContainsString( 'notice-success', $output );
-		$this->assertStringContainsString( 'successfully updated from version <code>1.0</code> to version <code>2.0</code>', $output );
+		$this->assertStringContainsString( 'successfully updated from version <code>1.0</code> to version <code>2.1</code>', $output );
 		$this->assertStringNotContainsString( '<h3>Settings</h3>', $output );
 		$this->assertFalse( get_transient( 'translation_stats_settings_updated' ) );
 

@@ -110,6 +110,12 @@ if ( ! class_exists( __NAMESPACE__ . '\DB_Update' ) ) {
 
 			}
 
+			if ( version_compare( $installed_version, '2.1', '<' ) ) {
+
+				$this->settings_update_v2_to_v2_1();
+
+			}
+
 			// Show the update notice in the admin notices, as the update runs before any output, in any request.
 			set_transient( 'translation_stats_settings_updated', $installed_version, DAY_IN_SECONDS );
 		}
@@ -251,11 +257,37 @@ if ( ! class_exists( __NAMESPACE__ . '\DB_Update' ) ) {
 				return;
 			}
 
-			foreach ( Settings::BOOLEAN_SETTINGS as $setting ) {
+			// The checkboxes settings of version 2.0.
+			foreach ( array( 'show_warnings', 'delete_data_on_uninstall' ) as $setting ) {
 				$options['settings'][ $setting ] = ! empty( $options['settings'][ $setting ] );
 			}
 
 			$options['settings']['settings_version'] = '2.0';
+
+			update_option( TRANSLATION_STATS_WP_OPTION, $options );
+		}
+
+
+		/**
+		 * Update settings data from version 2.0 to version 2.1.
+		 *
+		 * Shows the new WordPress core translation stats on the Updates screen, as the default setting.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @return void
+		 */
+		public function settings_update_v2_to_v2_1() {
+
+			$options = Utils::get_options();
+
+			if ( false === $options ) {
+				return;
+			}
+
+			$options['settings']['show_core'] = true;
+
+			$options['settings']['settings_version'] = '2.1';
 
 			update_option( TRANSLATION_STATS_WP_OPTION, $options );
 		}

@@ -50,6 +50,7 @@ module.exports = {
 	entry: {
 		'js/admin-plugins': './assets/src/js/admin-plugins.js',
 		'js/admin-themes': './assets/src/js/admin-themes.js',
+		'js/admin-core': './assets/src/js/admin-core.js',
 		'js/admin-settings': './assets/src/js/admin-settings.js',
 		'css/admin': './assets/src/css/admin.scss',
 		'blocks/stats/index': './assets/src/blocks/stats/index.js',

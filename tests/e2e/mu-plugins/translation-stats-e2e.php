@@ -57,6 +57,38 @@ const TRANSLATION_STATS_E2E_THEMES = array(
 	'twentytwentyfour' => 62,
 );
 
+/**
+ * The percent translated of the WordPress core subprojects of the installed version, by subproject path, empty for the version project.
+ */
+const TRANSLATION_STATS_E2E_CORE = array(
+	''              => 88,
+	'admin'         => 75,
+	'admin/network' => 60,
+	'cc'            => 40,
+);
+
+
+/**
+ * Get the WordPress core version projects, as in the translate.wordpress.org API: the installed version is the Development project.
+ *
+ * @return array<int, array<string, string>>   WordPress core version projects.
+ */
+function translation_stats_e2e_core_versions() {
+
+	preg_match( '/^(\d+)\.(\d+)/', (string) get_bloginfo( 'version' ), $version );
+
+	return array(
+		array(
+			'slug' => 'dev',
+			'name' => $version[1] . '.' . $version[2] . '.x - Development',
+		),
+		array(
+			'slug' => '5.0.x',
+			'name' => '5.0.x',
+		),
+	);
+}
+
 
 /**
  * Get the translation set of the Portuguese (Portugal) Locale, as in the translate.wordpress.org API.
@@ -112,6 +144,20 @@ function translation_stats_e2e_response( $code, $body ) {
  * @return false|array|WP_Error   Mocked response, or the request for other sites.
  */
 function translation_stats_e2e_http( $preempt, $args, $url ) {
+
+	// The WordPress core version projects, and the stats of the installed version subprojects.
+	if ( preg_match( '#^https://translate\.wordpress\.org/api/projects/wp/?(?:dev/?(.*?))?/?$#', $url, $matches ) ) {
+
+		if ( ! isset( $matches[1] ) ) {
+			return translation_stats_e2e_response( 200, array( 'sub_projects' => translation_stats_e2e_core_versions() ) );
+		}
+
+		if ( isset( TRANSLATION_STATS_E2E_CORE[ $matches[1] ] ) ) {
+			return translation_stats_e2e_response( 200, array( 'translation_sets' => array( translation_stats_e2e_translation_set( TRANSLATION_STATS_E2E_CORE[ $matches[1] ] ) ) ) );
+		}
+
+		return translation_stats_e2e_response( 404, array() );
+	}
 
 	if ( ! preg_match( '#^https://translate\.wordpress\.org/api/projects/wp-(plugins|themes)/([^/]+)/?([^/]*)/?$#', $url, $matches ) ) {
 
@@ -226,6 +272,38 @@ function translation_stats_e2e_update_themes() {
 	);
 }
 add_filter( 'pre_site_transient_update_themes', 'translation_stats_e2e_update_themes' );
+
+
+/**
+ * Mock the WordPress core update check, with the installed version as the latest, to skip the update check request on the Updates screen.
+ *
+ * @return object   WordPress core update data.
+ */
+function translation_stats_e2e_update_core() {
+
+	$version = (string) get_bloginfo( 'version' );
+
+	return (object) array(
+		'last_checked'    => time(),
+		'version_checked' => $version,
+		'updates'         => array(
+			(object) array(
+				'response'        => 'latest',
+				'download'        => '',
+				'locale'          => get_locale(),
+				'packages'        => (object) array(),
+				'current'         => $version,
+				'version'         => $version,
+				'php_version'     => PHP_VERSION,
+				'mysql_version'   => '5.5.5',
+				'new_bundled'     => '',
+				'partial_version' => '',
+			),
+		),
+		'translations'    => array(),
+	);
+}
+add_filter( 'pre_site_transient_update_core', 'translation_stats_e2e_update_core' );
 
 
 /**

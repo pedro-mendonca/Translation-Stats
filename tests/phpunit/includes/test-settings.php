@@ -95,6 +95,7 @@ class Test_Settings extends Translation_Stats_TestCase {
 					'translation_language'     => 'site-default',
 					'delete_data_on_uninstall' => true,
 					'transients_expiration'    => TRANSLATION_STATS_TRANSIENTS_TRANSLATIONS_EXPIRATION,
+					'show_core'                => true,
 					'settings_version'         => TRANSLATION_STATS_SETTINGS_VERSION,
 				),
 			),
@@ -249,7 +250,7 @@ class Test_Settings extends Translation_Stats_TestCase {
 		$html = (string) ob_get_clean();
 
 		// Tabs, the hidden page has no tab.
-		foreach ( array( 'plugins', 'themes', 'settings', 'tools', 'debug' ) as $tab ) {
+		foreach ( array( 'plugins', 'themes', 'core', 'settings', 'tools', 'debug' ) as $tab ) {
 			$this->assertStringContainsString( '<a class="nav-tab" href="#' . $tab . '">', $html );
 			$this->assertStringContainsString( 'id="tab-' . $tab . '"', $html );
 		}
@@ -259,6 +260,7 @@ class Test_Settings extends Translation_Stats_TestCase {
 		// Settings fields.
 		$this->assertStringContainsString( "<form action='options.php' method='post'>", $html );
 		$this->assertStringContainsString( 'name="tstats_settings[settings][show_warnings]"', $html );
+		$this->assertStringContainsString( 'name="tstats_settings[settings][show_core]"', $html );
 		$this->assertStringContainsString( 'name="tstats_settings[settings][settings_version]"', $html );
 		$this->assertStringContainsString( 'name="translation_stats_nonce_check"', $html );
 		$this->assertStringContainsString( 'value="Save Changes"', $html );

@@ -53,6 +53,13 @@ table.wp-list-table.plugins { // WordPress Installed Plugins table.
 	}
 }
 
+.wrap .translation-stats-core { // Translation Stats WordPress core widget in the Updates screen, below the available translations.
+	max-width: 800px;
+
+	@include stats-widget;
+}
+
+
 .theme-overlay .theme-info .tstats-theme-widget { // Translation Stats widget in the WordPress Themes screen theme details, above the description.
 	margin: 20px 0;
 

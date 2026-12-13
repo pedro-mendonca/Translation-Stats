@@ -64,8 +64,8 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Bar' ) ) {
 			$class = $subproject_exist ? 'enabled' : 'disabled';
 			$href  = $subproject_exist ? 'href="' . esc_url( $project->translate_url( $subproject_slug, $locale ) ) . '"' : '';
 
-			// CSS class of the subproject, or of the project itself without subproject.
-			$subproject_class = '' === $subproject_slug ? 'project' : $subproject_slug;
+			// CSS class of the subproject, or of the project itself without subproject, without the slashes of the subprojects paths ( e.g. 'admin-network' ).
+			$subproject_class = '' === $subproject_slug ? 'project' : str_replace( '/', '-', $subproject_slug );
 
 			// Percent translated, current count and all count.
 			$percent_translated = self::get_stat( $subproject_stats, 'percent_translated' );

@@ -28,6 +28,7 @@ class Test_Settings_Section extends Translation_Stats_TestCase {
 					'translation_language'     => 'pt_PT',
 					'show_warnings'            => true,
 					'delete_data_on_uninstall' => false,
+					'show_core'                => false,
 				),
 				'plugins'  => array(
 					'translation-stats' => array(
@@ -74,6 +75,7 @@ class Test_Settings_Section extends Translation_Stats_TestCase {
 
 		$this->assertTrue( $sanitized['settings']['show_warnings'] );
 		$this->assertTrue( $sanitized['settings']['delete_data_on_uninstall'] );
+		$this->assertTrue( $sanitized['settings']['show_core'] );
 
 		$sanitized = $section->sanitize_settings(
 			array(

@@ -21,6 +21,7 @@ class Test_Translation_Stats_Assets extends Translation_Stats_TestCase {
 		wp_deregister_script( 'translation-stats-settings' );
 		wp_deregister_script( 'translation-stats-plugins' );
 		wp_deregister_script( 'translation-stats-themes' );
+		wp_deregister_script( 'translation-stats-core' );
 		parent::tear_down();
 	}
 
@@ -111,6 +112,37 @@ class Test_Translation_Stats_Assets extends Translation_Stats_TestCase {
 
 		$this->assertFalse( wp_script_is( 'translation-stats-settings', 'registered' ) );
 		$this->assertFalse( wp_script_is( 'translation-stats-plugins', 'registered' ) );
+		$this->assertFalse( wp_script_is( 'translation-stats-core', 'registered' ) );
+	}
+
+
+	/**
+	 * Test the built WordPress core script is registered on the Updates screen, in the footer, only if enabled in the settings.
+	 */
+	public function test_register_plugin_scripts_updates_page() {
+
+		$this->set_settings( array( 'show_core' => true ) );
+
+		$translation_stats = new Translation_Stats();
+		$translation_stats->register_plugin_scripts( 'update-core.php' );
+
+		$script = wp_scripts()->registered['translation-stats-core'];
+		$asset  = $this->get_asset_file( 'js/admin-core' );
+
+		$this->assertSame( TRANSLATION_STATS_DIR_URL . 'assets/build/js/admin-core.js', $script->src );
+		$this->assertSame( $asset['dependencies'], $script->deps );
+		$this->assertSame( $asset['version'], $script->ver );
+		$this->assertSame( 1, wp_scripts()->get_data( 'translation-stats-core', 'group' ) );
+		$this->assertTrue( wp_script_is( 'translation-stats-core', 'enqueued' ) );
+
+		// Disabled in the settings.
+		wp_deregister_script( 'translation-stats-core' );
+
+		$this->set_settings( array( 'show_core' => false ) );
+
+		$translation_stats->register_plugin_scripts( 'update-core.php' );
+
+		$this->assertFalse( wp_script_is( 'translation-stats-core', 'registered' ) );
 	}
 
 
