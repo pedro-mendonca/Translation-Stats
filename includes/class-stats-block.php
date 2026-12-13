@@ -103,9 +103,9 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block' ) ) {
 		 *
 		 * @since 2.1.0
 		 * @since 2.1.1 Added the languages native name and translate.wordpress.org slug, and the site language, for the stats placeholder.
-		 * @since 2.2.0 The installed plugins with their slug on WordPress.org.
+		 * @since 2.2.0 The installed plugins with their slug on WordPress.org, and the installed WordPress version name and subprojects.
 		 *
-		 * @return array{languages: list<array{value: string, label: string, name: string, slug: string}>, siteLanguage: string, plugins: list<array{value: string, label: string}>, themes: list<array{value: string, label: string}>}
+		 * @return array{languages: list<array{value: string, label: string, name: string, slug: string}>, siteLanguage: string, plugins: list<array{value: string, label: string}>, themes: list<array{value: string, label: string}>, core: array{name: string, subprojects: array<int, array{slug: string, name: string}>}}
 		 */
 		public static function editor_data() {
 
@@ -147,6 +147,10 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block' ) ) {
 				'siteLanguage' => get_locale(),
 				'plugins'      => $plugins,
 				'themes'       => $themes,
+				'core'         => array(
+					'name'        => Stats_Block_Attributes::core_name(),
+					'subprojects' => Translations_API::core_subprojects( Stats_Block_Attributes::core_name() ),
+				),
 			);
 		}
 

@@ -295,4 +295,36 @@ class Test_Core_Project extends Translation_Stats_TestCase {
 
 		$this->assertSame( $branch, Core_Project::installed()->get_slug() );
 	}
+
+
+	/**
+	 * Test the installed version project, with the not found version saved until the cache expires.
+	 */
+	public function test_installed_project_not_found() {
+
+		$locale = Translation_Stats\Translations_API::locale( 'pt_PT' );
+
+		$this->mock_translate_api( 200, array( 'sub_projects' => array() ) );
+
+		$this->assertNull( Core_Project::installed_project( $locale, false ) );
+		$this->assertTrue( Core_Project::not_found() );
+
+		// Found, after a WordPress release.
+		$branch = Core_Project::version_branch( get_bloginfo( 'version' ) );
+
+		$this->mock_translate_api(
+			200,
+			array(
+				'sub_projects' => array(
+					array(
+						'slug' => $branch,
+						'name' => $branch,
+					),
+				),
+			)
+		);
+
+		$this->assertSame( $branch, Core_Project::installed_project( $locale, false )->get_slug() );
+		$this->assertFalse( Core_Project::not_found() );
+	}
 }

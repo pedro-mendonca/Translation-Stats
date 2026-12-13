@@ -44,7 +44,8 @@ function placeholderBar( subproject ) {
 		<div
 			key={ subproject.slug }
 			className={
-				'content__subproject ' + ( subproject.slug || 'project' )
+				'content__subproject ' +
+				( subproject.slug.replace( '/', '-' ) || 'project' )
 			}
 		>
 			{ bar }
@@ -72,7 +73,8 @@ export default function BlockPlaceholder( props ) {
 	const attributes = props.attributes;
 	const name = blockProjectName(
 		attributes,
-		'themes' === attributes.type ? data.themes : data.plugins
+		'themes' === attributes.type ? data.themes : data.plugins,
+		data.core.name
 	);
 	const language = blockLanguage(
 		attributes.language,
@@ -123,9 +125,11 @@ export default function BlockPlaceholder( props ) {
 						className="translation-stats-content-stats widget-inside translation-stats-placeholder"
 						aria-hidden="true"
 					>
-						{ placeholderSubprojects( attributes, name ).map(
-							placeholderBar
-						) }
+						{ placeholderSubprojects(
+							attributes,
+							name,
+							data.core.subprojects
+						).map( placeholderBar ) }
 					</div>
 				</div>
 			</div>

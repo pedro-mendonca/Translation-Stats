@@ -154,6 +154,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Cache' ) ) {
 		 * Load the missing stats of all the subprojects of a project, in the background.
 		 *
 		 * @since 2.1.0
+		 * @since 2.2.0 The WordPress core project of the installed version, with the version projects loaded or refreshed.
 		 *
 		 * @param string $type        Project type, 'plugins' or 'themes'.
 		 * @param string $slug        Project slug.
@@ -179,7 +180,14 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Cache' ) ) {
 			// The project loading, shown with the moving stripes, as the queued projects have the static placeholder.
 			set_transient( self::LOADING_TRANSIENT, self::refresh_args( $project, $locale ), 5 * MINUTE_IN_SECONDS );
 
-			$project->stats( $locale, false );
+			// The WordPress core project of the installed version, with the version projects loaded or refreshed.
+			if ( $project instanceof Core_Project ) {
+				$project = Core_Project::installed_project( $locale, false );
+			}
+
+			if ( $project instanceof Project ) {
+				$project->stats( $locale, false );
+			}
 
 			delete_transient( self::LOADING_TRANSIENT );
 		}

@@ -91,6 +91,52 @@ if ( ! class_exists( __NAMESPACE__ . '\Core_Project' ) ) {
 
 
 		/**
+		 * Get the WordPress core project of the installed version, refreshing the cached version projects when getting new stats
+		 * or if the installed version isn't found, as after a WordPress release.
+		 * Saves the installed version not found on translate.WordPress.org, to not request it again until the cache expires.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @param Locale $locale         Locale object.
+		 * @param bool   $force_update   True: Force get new stats. False: Use transients.
+		 *
+		 * @return Core_Project|WP_Error|null   The WordPress core project, null if the installed version isn't on translate.WordPress.org,
+		 *                                      or WP_Error if translate.WordPress.org is unavailable.
+		 */
+		public static function installed_project( $locale, $force_update ) {
+
+			$versions_cached = ! is_null( self::cached_versions() );
+
+			$project = self::installed();
+
+			if ( $versions_cached && ( is_null( $project ) || ( $project instanceof self && ( $force_update || ! $project->stats_cached( $locale ) ) ) ) ) {
+				self::refresh_versions();
+				$project = self::installed();
+			}
+
+			if ( is_null( $project ) ) {
+				set_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'not_found', (string) get_bloginfo( 'version' ), Utils::transients_expiration() );
+			} elseif ( $project instanceof self ) {
+				delete_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'not_found' );
+			}
+
+			return $project;
+		}
+
+
+		/**
+		 * Check if the installed version was not found on translate.WordPress.org, until the cache expires.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @return bool   True if the installed version was not found.
+		 */
+		public static function not_found() {
+			return get_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'not_found' ) === (string) get_bloginfo( 'version' );
+		}
+
+
+		/**
 		 * Get the version branch of a WordPress version, or of a version project name, without the patch version and the pre-release.
 		 *
 		 * @since 2.2.0

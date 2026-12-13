@@ -18,6 +18,7 @@ import {
 	searchPath,
 	spinIcon,
 	toggleSubproject,
+	typeSubprojects,
 	updateRequest,
 } from '../../assets/src/blocks/stats/utils';
 
@@ -268,5 +269,81 @@ describe( 'placeholderSubprojects', () => {
 				'Twenty Twenty-Five'
 			)
 		).toEqual( [ { slug: '', name: 'Twenty Twenty-Five' } ] );
+	} );
+} );
+
+const core = {
+	name: 'WordPress 7.2',
+	subprojects: [
+		{ slug: '', name: 'WordPress 7.2' },
+		{ slug: 'admin', name: 'Administration' },
+		{ slug: 'admin/network', name: 'Network Admin' },
+		{ slug: 'cc', name: 'Continents & Cities' },
+	],
+};
+
+describe( 'WordPress core project', () => {
+	it( 'gets the subprojects to select of each project type', () => {
+		expect( typeSubprojects( 'wp', core ) ).toBe( core.subprojects );
+		expect(
+			typeSubprojects( 'plugins', core ).map(
+				( subproject ) => subproject.slug
+			)
+		).toEqual( [ 'dev', 'dev-readme', 'stable', 'stable-readme' ] );
+		expect( typeSubprojects( 'themes', core ) ).toEqual( [] );
+	} );
+
+	it( 'toggles the WordPress core subprojects, in the translate.wordpress.org order', () => {
+		expect(
+			toggleSubproject( [ 'cc' ], '', true, core.subprojects )
+		).toEqual( [ '', 'cc' ] );
+		expect(
+			toggleSubproject(
+				[ '', 'admin', 'admin/network', 'cc' ],
+				'admin/network',
+				false,
+				core.subprojects
+			)
+		).toEqual( [ '', 'admin', 'cc' ] );
+	} );
+
+	it( 'gets the installed WordPress version name, or the block name', () => {
+		expect(
+			blockProjectName(
+				{ type: 'wp', slug: '', name: '' },
+				[],
+				core.name
+			)
+		).toBe( 'WordPress 7.2' );
+		expect(
+			blockProjectName(
+				{ type: 'wp', slug: '', name: ' My site ' },
+				[],
+				core.name
+			)
+		).toBe( 'My site' );
+	} );
+
+	it( 'gets the translate.wordpress.org URL of the WordPress core projects in a language', () => {
+		expect(
+			localeProjectUrl( { type: 'wp', slug: '' }, 'pt/default' )
+		).toBe( 'https://translate.wordpress.org/locale/pt/default/wp/' );
+	} );
+
+	it( 'gets the selected WordPress core subprojects, or all of them without any selected', () => {
+		expect(
+			placeholderSubprojects(
+				{ type: 'wp', subprojects: [ 'cc', '' ] },
+				'WordPress 7.2',
+				core.subprojects
+			).map( ( subproject ) => subproject.slug )
+		).toEqual( [ '', 'cc' ] );
+		expect(
+			placeholderSubprojects(
+				{ type: 'wp', subprojects: [ 'stable' ] },
+				'WordPress 7.2',
+				core.subprojects
+			)
+		).toBe( core.subprojects );
 	} );
 } );

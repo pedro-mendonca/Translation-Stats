@@ -91,7 +91,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_REST_Controller' ) ) {
 			$project_args = array(
 				'type'        => array(
 					'type'     => 'string',
-					'enum'     => array( 'plugins', 'themes' ),
+					'enum'     => array( 'plugins', 'themes', 'wp' ),
 					'required' => true,
 				),
 				'slug'        => array(
@@ -224,6 +224,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_REST_Controller' ) ) {
 		 * Update the stats of a block from translate.wordpress.org, as the update button of the admin widgets.
 		 *
 		 * @since 2.1.0
+		 * @since 2.2.0 The WordPress core project of the installed version, with the version projects refreshed.
 		 *
 		 * @param WP_REST_Request $request   The REST API request.
 		 *
@@ -240,6 +241,15 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_REST_Controller' ) ) {
 
 			$project = Stats_Block_Attributes::project( $attributes );
 			$locale  = Stats_Block_Attributes::locale( $attributes );
+
+			// The WordPress core project of the installed version, with the version projects refreshed, as after a WordPress release.
+			if ( 'wp' === $attributes['type'] && null !== $locale ) {
+				$project = Core_Project::installed_project( $locale, true );
+
+				if ( is_wp_error( $project ) ) {
+					return $project;
+				}
+			}
 
 			if ( null === $project || null === $locale ) {
 				return new WP_Error(

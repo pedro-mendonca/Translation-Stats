@@ -36,18 +36,43 @@ export function pluginSubprojects() {
 }
 
 /**
+ * Get the subprojects to select of a project type: the plugin subprojects, or the WordPress core subprojects.
+ *
+ * @since 2.2.0
+ *
+ * @param {string}                                                           type Project type, 'plugins', 'themes' or 'wp'.
+ * @param {{name: string, subprojects: Array<{slug: string, name: string}>}} core Installed WordPress version name and subprojects.
+ *
+ * @return {Array<{slug: string, name: string}>} Subprojects, empty for the themes.
+ */
+export function typeSubprojects( type, core ) {
+	if ( 'wp' === type ) {
+		return core.subprojects;
+	}
+
+	return 'plugins' === type ? pluginSubprojects() : [];
+}
+
+/**
  * Add or remove a subproject from the selected subprojects, keeping the translate.wordpress.org order.
  *
  * @since 2.1.0
+ * @since 2.2.0 Added the subprojects to select, as the WordPress core subprojects.
  *
- * @param {string[]} selected Selected subprojects slugs.
- * @param {string}   slug     Subproject slug.
- * @param {boolean}  checked  True to add the subproject, false to remove it.
+ * @param {string[]}                            selected    Selected subprojects slugs.
+ * @param {string}                              slug        Subproject slug.
+ * @param {boolean}                             checked     True to add the subproject, false to remove it.
+ * @param {Array<{slug: string, name: string}>} subprojects Subprojects to select. Defaults to the plugin subprojects.
  *
  * @return {string[]} Selected subprojects slugs.
  */
-export function toggleSubproject( selected, slug, checked ) {
-	return pluginSubprojects()
+export function toggleSubproject(
+	selected,
+	slug,
+	checked,
+	subprojects = pluginSubprojects()
+) {
+	return subprojects
 		.map( ( subproject ) => subproject.slug )
 		.filter( ( subprojectSlug ) =>
 			subprojectSlug === slug
@@ -203,20 +228,27 @@ export function spinIcon( button, spin ) {
 }
 
 /**
- * Get the project name shown in the block: the block name, the installed plugin or theme name, or the slug.
+ * Get the project name shown in the block: the block name, the installed plugin or theme name, the installed WordPress version name, or the slug.
  *
  * @since 2.1.1
+ * @since 2.2.0 Added the installed WordPress version name.
  *
  * @param {Object}                                attributes      Block attributes.
+ * @param {string}                                attributes.type Project type, 'plugins', 'themes' or 'wp'.
  * @param {string}                                attributes.slug Project slug.
  * @param {string}                                attributes.name Project name, or empty for the installed project name.
  * @param {Array<{value: string, label: string}>} installed       Installed plugins or themes.
+ * @param {string}                                coreName        Installed WordPress version name.
  *
  * @return {string} Project name.
  */
-export function blockProjectName( attributes, installed ) {
+export function blockProjectName( attributes, installed, coreName ) {
 	if ( attributes.name && attributes.name.trim() ) {
 		return attributes.name.trim();
+	}
+
+	if ( 'wp' === attributes.type ) {
+		return coreName;
 	}
 
 	const project = installed.find(
@@ -247,15 +279,21 @@ export function blockLanguage( language, languages, siteLanguage ) {
  * Get the translate.wordpress.org URL of the project in a language.
  *
  * @since 2.1.1
+ * @since 2.2.0 The WordPress core projects of the language.
  *
  * @param {Object} attributes      Block attributes.
- * @param {string} attributes.type Project type, 'plugins' or 'themes'.
+ * @param {string} attributes.type Project type, 'plugins', 'themes' or 'wp'.
  * @param {string} attributes.slug Project slug.
  * @param {string} localeSlug      Language slug on translate.wordpress.org, as 'pt/default'.
  *
  * @return {string} translate.wordpress.org URL.
  */
 export function localeProjectUrl( attributes, localeSlug ) {
+	// The WordPress core projects, as the installed version project is known in the server render.
+	if ( 'wp' === attributes.type ) {
+		return 'https://translate.wordpress.org/locale/' + localeSlug + '/wp/';
+	}
+
 	return (
 		'https://translate.wordpress.org/locale/' +
 		localeSlug +
@@ -267,18 +305,31 @@ export function localeProjectUrl( attributes, localeSlug ) {
 }
 
 /**
- * Get the stats bars of the block placeholder: the selected plugin subprojects, or the theme project, with the project name.
+ * Get the stats bars of the block placeholder: the selected plugin or WordPress core subprojects, or the theme project, with the project name.
  *
  * @since 2.1.1
+ * @since 2.2.0 The WordPress core subprojects, all of them without any selected, as the server render.
  *
- * @param {Object}   attributes             Block attributes.
- * @param {string}   attributes.type        Project type, 'plugins' or 'themes'.
- * @param {string[]} attributes.subprojects Plugin subprojects slugs.
- * @param {string}   name                   Project name.
+ * @param {Object}                              attributes             Block attributes.
+ * @param {string}                              attributes.type        Project type, 'plugins', 'themes' or 'wp'.
+ * @param {string[]}                            attributes.subprojects Plugin or WordPress core subprojects slugs.
+ * @param {string}                              name                   Project name.
+ * @param {Array<{slug: string, name: string}>} coreSubprojects        WordPress core subprojects.
  *
  * @return {Array<{slug: string, name: string}>} Stats bars subprojects.
  */
-export function placeholderSubprojects( attributes, name ) {
+export function placeholderSubprojects(
+	attributes,
+	name,
+	coreSubprojects = []
+) {
+	if ( 'wp' === attributes.type ) {
+		const selected = coreSubprojects.filter( ( subproject ) =>
+			attributes.subprojects.includes( subproject.slug )
+		);
+		return selected.length ? selected : coreSubprojects;
+	}
+
 	if ( 'themes' === attributes.type ) {
 		// The theme project bar, with the project name, as the stats placeholder of the server render.
 		const project = { slug: '' };
