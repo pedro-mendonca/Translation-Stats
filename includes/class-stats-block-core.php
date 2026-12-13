@@ -35,6 +35,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Core' ) ) {
 		/**
 		 * Get the WordPress core project of the block, from the cached version projects, without requests to translate.WordPress.org:
 		 * the latest version project, 'dev', by default, a version project, or the installed version project, that follows the WordPress updates.
+		 * A version branch still in development, without its version project yet, is the Development project ( e.g. '7.2.x' while 'dev' is '7.2.x - Development' ).
 		 * Until the version projects are loaded in the background, the installed version project has no slug and the installed version name.
 		 *
 		 * @since 2.2.0
@@ -49,9 +50,15 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Core' ) ) {
 				return self::installed_project();
 			}
 
-			$slug = self::is_version_slug( $slug ) ? $slug : 'dev';
+			$slug     = self::is_version_slug( $slug ) ? $slug : 'dev';
+			$versions = Core_Project::cached_versions() ?? array();
 
-			return new Core_Project( $slug, Core_Project::cached_versions()[ $slug ] ?? ( 'dev' === $slug ? __( 'Development', 'translation-stats' ) : $slug ) );
+			// The version branch in development, pinned before its version project is created, after the release of the next version.
+			if ( ! isset( $versions[ $slug ] ) && isset( $versions['dev'] ) && Core_Project::version_branch( $versions['dev'] ) === $slug ) {
+				$slug = 'dev';
+			}
+
+			return new Core_Project( $slug, $versions[ $slug ] ?? ( 'dev' === $slug ? __( 'Development', 'translation-stats' ) : $slug ) );
 		}
 		/**
 		 * Get the WordPress core project of the installed version, from the cached version projects.

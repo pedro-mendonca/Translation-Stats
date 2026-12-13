@@ -300,10 +300,11 @@ export function blockLanguage( language, languages, siteLanguage ) {
  * @param {string} attributes.type Project type, 'plugins', 'themes' or 'wp'.
  * @param {string} attributes.slug Project slug.
  * @param {string} localeSlug      Language slug on translate.wordpress.org, as 'pt/default'.
+ * @param {Array}  versions        WordPress version projects, for the WordPress core projects.
  *
  * @return {string} translate.wordpress.org URL.
  */
-export function localeProjectUrl( attributes, localeSlug ) {
+export function localeProjectUrl( attributes, localeSlug, versions = [] ) {
 	// The WordPress core version project, or the WordPress core projects for the installed version, known in the server render.
 	if ( 'wp' === attributes.type ) {
 		return (
@@ -312,7 +313,7 @@ export function localeProjectUrl( attributes, localeSlug ) {
 			'/wp/' +
 			( INSTALLED_SLUG === attributes.slug
 				? ''
-				: attributes.slug || 'dev' )
+				: coreVersionSlug( attributes.slug || 'dev', versions ) )
 		);
 	}
 
@@ -375,7 +376,9 @@ export function placeholderSubprojects(
  * @return {string} Version project name ( e.g. '7.2.x - Development' ), or the slug if not found.
  */
 export function coreVersionName( slug, versions ) {
-	const version = versions.find( ( option ) => option.value === slug );
+	const version = versions.find(
+		( option ) => option.value === coreVersionSlug( slug, versions )
+	);
 
 	if ( version ) {
 		return version.label;
@@ -385,8 +388,48 @@ export function coreVersionName( slug, versions ) {
 }
 
 /**
+ * Get the version branch of a WordPress version project name ( e.g. '7.2.x' of '7.2.x - Development' ).
+ *
+ * @since 2.2.0
+ *
+ * @param {string} name Version project name.
+ *
+ * @return {string|null} Version branch, or null if not a version.
+ */
+export function coreVersionBranch( name ) {
+	const matches = /^(\d+)\.(\d+)(?!\d)/.exec( name );
+
+	return matches ? matches[ 1 ] + '.' + matches[ 2 ] + '.x' : null;
+}
+
+/**
+ * Get the version project slug of a WordPress version: the Development project for the version branch in development,
+ * pinned before its version project is created ( e.g. 'dev' for '7.2.x' while 'dev' is '7.2.x - Development' ), as the server render.
+ *
+ * @since 2.2.0
+ *
+ * @param {string}                                slug     Version project slug ( e.g. 'dev' or '7.1.x' ).
+ * @param {Array<{value: string, label: string}>} versions Version projects.
+ *
+ * @return {string} Version project slug.
+ */
+export function coreVersionSlug( slug, versions ) {
+	const dev = versions.find( ( option ) => 'dev' === option.value );
+
+	if (
+		dev &&
+		! versions.some( ( option ) => option.value === slug ) &&
+		coreVersionBranch( dev.label ) === slug
+	) {
+		return 'dev';
+	}
+
+	return slug;
+}
+
+/**
  * Get the WordPress version options of the block settings: the latest version, the default, the installed version, that follows the WordPress updates,
- * and the other version projects.
+ * the version branch in development, to pin before its version project is created, and the other version projects.
  *
  * @since 2.2.0
  *
@@ -396,6 +439,13 @@ export function coreVersionName( slug, versions ) {
  * @return {Array<{value: string, label: string}>} Version options.
  */
 export function coreVersionOptions( versions, coreName ) {
+	const dev = versions.find( ( option ) => 'dev' === option.value );
+	const branch = dev ? coreVersionBranch( dev.label ) : null;
+	const pinned =
+		branch && ! versions.some( ( option ) => option.value === branch )
+			? [ { value: branch, label: branch } ]
+			: [];
+
 	return [
 		{
 			value: 'dev',
@@ -413,6 +463,7 @@ export function coreVersionOptions( versions, coreName ) {
 				coreName
 			),
 		},
+		...pinned,
 		...versions.filter( ( version ) => 'dev' !== version.value ),
 	];
 }

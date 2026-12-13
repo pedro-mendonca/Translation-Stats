@@ -18,7 +18,9 @@ import {
 	searchPath,
 	spinIcon,
 	coreVersionName,
+	coreVersionBranch,
 	coreVersionOptions,
+	coreVersionSlug,
 	INSTALLED_SLUG,
 	searchHelp,
 	searchLabel,
@@ -371,6 +373,7 @@ describe( 'WordPress core project', () => {
 				value: INSTALLED_SLUG,
 				label: 'Installed version (WordPress 7.2)',
 			},
+			{ value: '7.3.x', label: '7.3.x' },
 			{ value: '7.2.x', label: '7.2.x' },
 		] );
 
@@ -403,6 +406,57 @@ describe( 'WordPress core project', () => {
 				core.name
 			)
 		).toBe( 'WordPress 7.2.x - Development' );
+	} );
+
+	it( 'pins the version branch in development, before its version project is created', () => {
+		const versions = [
+			{ value: 'dev', label: '7.2.x - Development' },
+			{ value: '7.1.x', label: '7.1.x' },
+		];
+
+		expect( coreVersionBranch( '7.2.x - Development' ) ).toBe( '7.2.x' );
+		expect( coreVersionBranch( 'Development' ) ).toBeNull();
+		expect(
+			coreVersionOptions( versions, 'WordPress 7.2' ).map(
+				( option ) => option.value
+			)
+		).toEqual( [ 'dev', INSTALLED_SLUG, '7.2.x', '7.1.x' ] );
+		expect( coreVersionSlug( '7.2.x', versions ) ).toBe( 'dev' );
+		expect( coreVersionSlug( '7.1.x', versions ) ).toBe( '7.1.x' );
+		expect(
+			blockProjectName(
+				{ type: 'wp', slug: '7.2.x', name: '' },
+				versions,
+				core.name
+			)
+		).toBe( 'WordPress 7.2.x - Development' );
+		expect(
+			localeProjectUrl(
+				{ type: 'wp', slug: '7.2.x' },
+				'pt/default',
+				versions
+			)
+		).toBe( 'https://translate.wordpress.org/locale/pt/default/wp/dev' );
+
+		// After the release of the next version, its version project.
+		const released = [
+			{ value: 'dev', label: '7.3.x - Development' },
+			{ value: '7.2.x', label: '7.2.x' },
+			{ value: '7.1.x', label: '7.1.x' },
+		];
+
+		expect(
+			coreVersionOptions( released, 'WordPress 7.2' ).map(
+				( option ) => option.value
+			)
+		).toEqual( [ 'dev', INSTALLED_SLUG, '7.3.x', '7.2.x', '7.1.x' ] );
+		expect(
+			localeProjectUrl(
+				{ type: 'wp', slug: '7.2.x' },
+				'pt/default',
+				released
+			)
+		).toBe( 'https://translate.wordpress.org/locale/pt/default/wp/7.2.x' );
 	} );
 
 	it( 'gets the search field label and help of each project type', () => {

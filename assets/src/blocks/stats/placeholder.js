@@ -129,7 +129,8 @@ export default function BlockPlaceholder( props ) {
 										<a
 											href={ localeProjectUrl(
 												attributes,
-												language.slug
+												language.slug,
+												data.core.versions
 											) }
 											target="_blank"
 											rel="noreferrer"

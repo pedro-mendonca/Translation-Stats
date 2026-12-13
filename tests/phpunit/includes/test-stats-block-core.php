@@ -588,4 +588,46 @@ class Test_Stats_Block_Core extends Translation_Stats_TestCase {
 		// The installed version, the same version project, but with other stats loading.
 		$this->assertStringContainsString( 'translation-stats-content-stats', Stats_Block::render( self::ATTRIBUTES ) );
 	}
+
+
+	/**
+	 * Test the block pins the version branch in development: the Development project until its version project is created, after the release of the next version.
+	 */
+	public function test_pinned_version_in_development() {
+
+		$prefix = TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX;
+
+		// In development.
+		set_transient(
+			$prefix . 'versions',
+			array(
+				'dev'   => '7.2.x - Development',
+				'7.1.x' => '7.1.x',
+			)
+		);
+
+		$project = Stats_Block_Core::project( '7.2.x' );
+
+		$this->assertSame( 'dev', $project->get_slug() );
+		$this->assertSame( '7.2.x - Development', $project->get_name() );
+		$this->assertFalse( $project->is_installed() );
+		$this->assertSame( 'dev', Stats_Block_Core::block_slug( $project ) );
+
+		// Not the version branch in development.
+		$this->assertSame( '7.3.x', Stats_Block_Core::project( '7.3.x' )->get_slug() );
+
+		// After the release of the next version, the version project, while the latest version moves on.
+		set_transient(
+			$prefix . 'versions',
+			array(
+				'dev'   => '7.3.x - Development',
+				'7.2.x' => '7.2.x',
+				'7.1.x' => '7.1.x',
+			)
+		);
+
+		$this->assertSame( '7.2.x', Stats_Block_Core::project( '7.2.x' )->get_slug() );
+		$this->assertSame( 'dev', Stats_Block_Core::project( '' )->get_slug() );
+		$this->assertSame( '7.3.x - Development', Stats_Block_Core::project( '' )->get_name() );
+	}
 }
