@@ -221,6 +221,11 @@ test.describe( 'Translation Stats block', () => {
 
 		// The version projects on translate.wordpress.org, in the search field.
 		const version = page.getByRole( 'combobox', { name: 'Version' } );
+		// Without the other subprojects, as the archive.
+		await version.fill( 'Archive' );
+		await expect(
+			page.getByRole( 'option', { name: /Archive/ } )
+		).toHaveCount( 0 );
 		await version.fill( '5.0' );
 		await page
 			.getByRole( 'option', { name: '5.0.x', exact: true } )

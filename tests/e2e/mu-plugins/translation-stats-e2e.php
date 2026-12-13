@@ -92,6 +92,11 @@ function translation_stats_e2e_core_versions() {
 			'slug' => '5.0.x',
 			'name' => '5.0.x',
 		),
+		// Not a version project, as on translate.wordpress.org.
+		array(
+			'slug' => 'archive',
+			'name' => '0 Archive',
+		),
 	);
 }
 

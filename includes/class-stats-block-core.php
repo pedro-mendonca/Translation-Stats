@@ -131,7 +131,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Core' ) ) {
 		 * @return bool   True if a version project slug.
 		 */
 		private static function is_version_slug( $slug ) {
-			return 1 === preg_match( '/^(dev|\d+\.\d+\.x)$/D', $slug );
+			return 1 === preg_match( Core_Project::VERSION_SLUG_PATTERN, $slug );
 		}
 
 		/**

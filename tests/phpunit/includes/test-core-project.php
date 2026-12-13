@@ -33,6 +33,15 @@ class Test_Core_Project extends Translation_Stats_TestCase {
 				'slug' => '7.0.x',
 				'name' => '7.0.x',
 			),
+			// Not version projects, as on translate.wordpress.org.
+			array(
+				'slug' => '6.3.x-broken',
+				'name' => '1 6.3.x (to be deleted)',
+			),
+			array(
+				'slug' => 'archive',
+				'name' => '0 Archive',
+			),
 		),
 	);
 

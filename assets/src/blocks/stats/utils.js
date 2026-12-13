@@ -75,13 +75,8 @@ export function typeSubprojects( type, core ) {
  *
  * @return {string[]} Selected subprojects slugs.
  */
-export function toggleSubproject(
-	selected,
-	slug,
-	checked,
-	subprojects = pluginSubprojects()
-) {
-	return subprojects
+export function toggleSubproject( selected, slug, checked, subprojects ) {
+	return ( subprojects || pluginSubprojects() )
 		.map( ( subproject ) => subproject.slug )
 		.filter( ( subprojectSlug ) =>
 			subprojectSlug === slug

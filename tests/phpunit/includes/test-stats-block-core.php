@@ -388,20 +388,21 @@ class Test_Stats_Block_Core extends Translation_Stats_TestCase {
 
 	/**
 	 * Test the block with a fixed WordPress version project: loaded in the background with the version projects, for its name, and not refreshed after a WordPress release.
+	 * A version branch older than the installed one, never the version branch in development.
 	 */
 	public function test_fixed_version() {
 
 		$this->mock_core_api( 70 );
 
-		$attributes = array_merge( self::ATTRIBUTES, array( 'slug' => '7.1.x' ) );
+		$attributes = array_merge( self::ATTRIBUTES, array( 'slug' => '5.0.x' ) );
 
 		$html = Stats_Block::render( $attributes );
 
 		$this->assertStringContainsString( 'translation-stats-placeholder', $html );
-		$this->assertStringContainsString( '<strong>WordPress 7.1.x</strong>', $html );
-		$this->assertStringContainsString( 'href="https://translate.wordpress.org/locale/pt/default/wp/7.1.x"', $html );
+		$this->assertStringContainsString( '<strong>WordPress 5.0.x</strong>', $html );
+		$this->assertStringContainsString( 'href="https://translate.wordpress.org/locale/pt/default/wp/5.0.x"', $html );
 
-		$args = array( 'wp', '7.1.x', 'pt_PT' );
+		$args = array( 'wp', '5.0.x', 'pt_PT' );
 		$this->assertIsInt( wp_next_scheduled( Stats_Block_Cache::REFRESH_HOOK, $args ) );
 
 		( new Stats_Block_Cache() )->refresh( ...$args );
@@ -409,17 +410,17 @@ class Test_Stats_Block_Core extends Translation_Stats_TestCase {
 		$this->assertSame(
 			array(
 				'https://translate.wordpress.org/api/projects/wp/',
-				'https://translate.wordpress.org/api/projects/wp/7.1.x',
-				'https://translate.wordpress.org/api/projects/wp/7.1.x/admin',
-				'https://translate.wordpress.org/api/projects/wp/7.1.x/admin/network',
-				'https://translate.wordpress.org/api/projects/wp/7.1.x/cc',
+				'https://translate.wordpress.org/api/projects/wp/5.0.x',
+				'https://translate.wordpress.org/api/projects/wp/5.0.x/admin',
+				'https://translate.wordpress.org/api/projects/wp/5.0.x/admin/network',
+				'https://translate.wordpress.org/api/projects/wp/5.0.x/cc',
 			),
 			$this->translate_requests()
 		);
 
 		$html = Stats_Block::render( array_merge( $attributes, array( 'subprojects' => array( 'admin' ) ) ) );
 
-		$this->assertStringContainsString( 'data-slug="7.1.x"', $html );
+		$this->assertStringContainsString( 'data-slug="5.0.x"', $html );
 		$this->assertSame( array( '70%' ), $this->percentages( $html ) );
 
 		// Updated in the block editor, with the version projects refreshed.
@@ -430,7 +431,7 @@ class Test_Stats_Block_Core extends Translation_Stats_TestCase {
 		$update->set_body_params(
 			array(
 				'type'        => 'wp',
-				'slug'        => '7.1.x',
+				'slug'        => '5.0.x',
 				'language'    => 'pt_PT',
 				'subprojects' => 'admin',
 			)
@@ -440,7 +441,7 @@ class Test_Stats_Block_Core extends Translation_Stats_TestCase {
 		$this->assertSame(
 			array(
 				'https://translate.wordpress.org/api/projects/wp/',
-				'https://translate.wordpress.org/api/projects/wp/7.1.x/admin',
+				'https://translate.wordpress.org/api/projects/wp/5.0.x/admin',
 			),
 			$this->translate_requests()
 		);

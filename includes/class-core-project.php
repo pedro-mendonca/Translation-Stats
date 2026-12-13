@@ -36,6 +36,16 @@ if ( ! class_exists( __NAMESPACE__ . '\Core_Project' ) ) {
 
 
 		/**
+		 * The pattern of the WordPress core version project slugs on translate.WordPress.org: 'dev', or a version branch ( e.g. '7.1.x' ).
+		 *
+		 * @since 2.2.0
+		 *
+		 * @var string
+		 */
+		const VERSION_SLUG_PATTERN = '/^(dev|\d+\.\d+\.x)$/D';
+
+
+		/**
 		 * Whether the project is of the installed version, that follows the WordPress updates.
 		 *
 		 * @var bool
@@ -259,7 +269,8 @@ if ( ! class_exists( __NAMESPACE__ . '\Core_Project' ) ) {
 
 
 		/**
-		 * Get the WordPress core version projects from the translate.WordPress.org API response body: its subprojects.
+		 * Get the WordPress core version projects from the translate.WordPress.org API response body: its subprojects,
+		 * without the other subprojects, as the archive ( e.g. 'archive' or '6.3.x-broken' ).
 		 *
 		 * @since 2.2.0
 		 *
@@ -278,7 +289,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Core_Project' ) ) {
 			}
 
 			foreach ( $project->sub_projects as $sub_project ) {
-				if ( is_object( $sub_project ) && isset( $sub_project->slug, $sub_project->name ) && is_string( $sub_project->slug ) && is_string( $sub_project->name ) ) {
+				if ( is_object( $sub_project ) && isset( $sub_project->slug, $sub_project->name ) && is_string( $sub_project->slug ) && is_string( $sub_project->name ) && 1 === preg_match( self::VERSION_SLUG_PATTERN, $sub_project->slug ) ) {
 					$versions[ $sub_project->slug ] = $sub_project->name;
 				}
 			}
