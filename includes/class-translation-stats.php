@@ -39,7 +39,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Translation_Stats' ) ) {
 
 
 		/**
-		 * WordPress core instance, for the REST API.
+		 * WordPress core instance, for the Updates screen and the REST API.
 		 *
 		 * @var Core
 		 */
@@ -166,6 +166,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Translation_Stats' ) ) {
 		 * @since 0.8.0
 		 * @since 1.1.1   Renamed from tstats_register_plugin_scripts() to register_plugin_scripts().
 		 * @since 2.0.0   Use the scripts built with @wordpress/scripts, with their dependencies and version.
+		 * @since 2.2.0   Added the Updates screen script, for the WordPress core translation stats.
 		 *
 		 * @param string $hook  Hook.
 		 *
@@ -227,6 +228,11 @@ if ( ! class_exists( __NAMESPACE__ . '\Translation_Stats' ) ) {
 
 			}
 
+			// Check for the Updates screen, with the WordPress core translation stats.
+			if ( 'update-core.php' === $hook ) {
+				$this->register_core_script();
+			}
+
 			// Check for themes page of the site. In the Network Admin, the themes list table doesn't have the WordPress themes script.
 			if ( 'themes.php' === $hook && ! is_network_admin() ) {
 
@@ -255,6 +261,35 @@ if ( ! class_exists( __NAMESPACE__ . '\Translation_Stats' ) ) {
 				);
 
 			}
+		}
+
+
+		/**
+		 * Register and enqueue the Updates screen script, to load the WordPress core translation stats, if enabled in the settings.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @return void
+		 */
+		private function register_core_script() {
+
+			if ( ! Core::is_enabled() ) {
+				return;
+			}
+
+			$asset = Utils::get_build_asset( 'js/admin-core', 'js' );
+
+			wp_register_script(
+				'translation-stats-core',
+				$asset['url'],
+				$asset['dependencies'],
+				$asset['version'],
+				true
+			);
+
+			wp_enqueue_script( 'translation-stats-core' );
+
+			wp_set_script_translations( 'translation-stats-core', 'translation-stats' );
 		}
 
 

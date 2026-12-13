@@ -95,7 +95,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Widget' ) ) {
 				<?php
 				foreach ( $subprojects as $subproject ) {
 					?>
-					<div class="content__subproject <?php echo esc_attr( '' === $subproject['slug'] ? 'project' : $subproject['slug'] ); ?>">
+					<div class="content__subproject <?php echo esc_attr( '' === $subproject['slug'] ? 'project' : str_replace( '/', '-', $subproject['slug'] ) ); ?>">
 						<a class="placeholder">
 							<div class="subproject">
 								<div class="subproject-bar">

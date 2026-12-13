@@ -32,6 +32,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Settings' ) ) {
 		const BOOLEAN_SETTINGS = array(
 			'show_warnings',
 			'delete_data_on_uninstall',
+			'show_core',
 		);
 
 
@@ -225,6 +226,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Settings' ) ) {
 					'translation_language'     => 'site-default',
 					'delete_data_on_uninstall' => true,
 					'transients_expiration'    => TRANSLATION_STATS_TRANSIENTS_TRANSLATIONS_EXPIRATION,
+					'show_core'                => true,
 					'settings_version'         => TRANSLATION_STATS_SETTINGS_VERSION,
 				),
 			);
@@ -260,6 +262,15 @@ if ( ! class_exists( __NAMESPACE__ . '\Settings' ) ) {
 					),
 					'sections' => array(
 						'themes',
+					),
+				),
+				'core'     => array(
+					'tab'      => array(
+						'title' => esc_html__( 'WordPress', 'translation-stats' ),
+						'icon'  => 'dashicons dashicons-wordpress',
+					),
+					'sections' => array(
+						'core',
 					),
 				),
 				'settings' => array(
