@@ -11,6 +11,7 @@ import data from './editor-data';
 import {
 	blockLanguage,
 	blockProjectName,
+	coreVersionName,
 	localeProjectUrl,
 	placeholderSubprojects,
 } from './utils';
@@ -71,10 +72,28 @@ export default function BlockPlaceholder( props ) {
 	}
 
 	const attributes = props.attributes;
+	const projects = {
+		plugins: data.plugins,
+		themes: data.themes,
+		wp: data.core.versions,
+	};
 	const name = blockProjectName(
 		attributes,
-		'themes' === attributes.type ? data.themes : data.plugins,
+		projects[ attributes.type ] || data.plugins,
 		data.core.name
+	);
+
+	// The WordPress core version project bar name, as the server render.
+	const coreSubprojects = data.core.subprojects.map( ( subproject ) =>
+		'' === subproject.slug && attributes.slug
+			? {
+					slug: '',
+					name: coreVersionName(
+						attributes.slug,
+						data.core.versions
+					),
+				}
+			: subproject
 	);
 	const language = blockLanguage(
 		attributes.language,
@@ -128,7 +147,7 @@ export default function BlockPlaceholder( props ) {
 						{ placeholderSubprojects(
 							attributes,
 							name,
-							data.core.subprojects
+							coreSubprojects
 						).map( placeholderBar ) }
 					</div>
 				</div>

@@ -112,28 +112,43 @@ class Test_Stats_Block_Core extends Translation_Stats_TestCase {
 
 		$this->mock_core_api();
 
-		// Without the cached version projects, the version branch with the installed version name, until loaded.
+		// Without the cached version projects, the installed version project without slug, with the installed version name, until loaded.
 		$project = Stats_Block_Attributes::project( self::ATTRIBUTES );
 		$this->assertInstanceOf( Core_Project::class, $project );
-		$this->assertSame( $this->branch, $project->get_slug() );
+		$this->assertTrue( $project->is_installed() );
+		$this->assertSame( '', $project->get_slug() );
 		$this->assertSame( 'WordPress ' . get_bloginfo( 'version' ), $project->get_name() );
 
-		// The slug is ignored.
-		$this->assertSame( $this->branch, Stats_Block_Attributes::project( array_merge( self::ATTRIBUTES, array( 'slug' => 'akismet' ) ) )->get_slug() );
+		// Not a version project slug, the installed version.
+		$this->assertTrue( Stats_Block_Attributes::project( array_merge( self::ATTRIBUTES, array( 'slug' => 'akismet' ) ) )->is_installed() );
+		$this->assertTrue( Stats_Block_Attributes::project( array_merge( self::ATTRIBUTES, array( 'slug' => '7.1.x/../x' ) ) )->is_installed() );
+
+		// A version project, without the cached version projects, named with its slug.
+		$fixed = Stats_Block_Attributes::project( array_merge( self::ATTRIBUTES, array( 'slug' => '7.1.x' ) ) );
+		$this->assertFalse( $fixed->is_installed() );
+		$this->assertSame( '7.1.x', $fixed->get_slug() );
+		$this->assertSame( '7.1.x', $fixed->get_name() );
 
 		// With the cached version projects, the installed version project.
 		set_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'versions', array( 'dev' => $this->branch . ' - Development' ) );
 		$project = Stats_Block_Attributes::project( self::ATTRIBUTES );
 		$this->assertSame( 'dev', $project->get_slug() );
 		$this->assertSame( $this->branch . ' - Development', $project->get_name() );
+		$this->assertTrue( $project->is_installed() );
+
+		// The Development version project, as a fixed version, named from the cached version projects.
+		$fixed = Stats_Block_Attributes::project( array_merge( self::ATTRIBUTES, array( 'slug' => 'dev' ) ) );
+		$this->assertFalse( $fixed->is_installed() );
+		$this->assertSame( $this->branch . ' - Development', $fixed->get_name() );
 
 		// Not found in the cached version projects, as after a WordPress release, until refreshed.
 		set_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'versions', array( '5.0.x' => '5.0.x' ) );
-		$this->assertSame( $this->branch, Stats_Block_Attributes::project( self::ATTRIBUTES )->get_slug() );
+		$this->assertSame( '', Stats_Block_Attributes::project( self::ATTRIBUTES )->get_slug() );
 
-		// Not found on translate.wordpress.org.
+		// Not found on translate.wordpress.org, but the fixed version projects.
 		set_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'not_found', get_bloginfo( 'version' ) );
 		$this->assertNull( Stats_Block_Attributes::project( self::ATTRIBUTES ) );
+		$this->assertSame( '5.0.x', Stats_Block_Attributes::project( array_merge( self::ATTRIBUTES, array( 'slug' => '5.0.x' ) ) )->get_slug() );
 
 		// Not found for other version.
 		set_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'not_found', '5.0' );
@@ -156,6 +171,16 @@ class Test_Stats_Block_Core extends Translation_Stats_TestCase {
 		$this->assertSame( 'WordPress ' . get_bloginfo( 'version' ), Stats_Block_Attributes::project_name( $project, self::ATTRIBUTES ) );
 		$this->assertSame( 'My site', Stats_Block_Attributes::project_name( $project, array_merge( self::ATTRIBUTES, array( 'name' => ' My site ' ) ) ) );
 		$this->assertSame( 'https://translate.wordpress.org/locale/pt/default/wp/dev', Stats_Block_Attributes::locale_project_url( $project, $locale ) );
+		$this->assertSame( '', Stats_Block_Attributes::block_slug( $project ) );
+
+		// A fixed version project.
+		$fixed = Stats_Block_Attributes::project( array_merge( self::ATTRIBUTES, array( 'slug' => 'dev' ) ) );
+		$this->assertSame( 'WordPress ' . $this->branch . ' - Development', Stats_Block_Attributes::project_name( $fixed, self::ATTRIBUTES ) );
+		$this->assertSame( 'dev', Stats_Block_Attributes::block_slug( $fixed ) );
+
+		// The installed version project not loaded yet: the WordPress projects of the language.
+		delete_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'versions' );
+		$this->assertSame( 'https://translate.wordpress.org/locale/pt/default/wp/', Stats_Block_Attributes::locale_project_url( Stats_Block_Attributes::project( self::ATTRIBUTES ), $locale ) );
 
 		// All the subprojects, without any selected, as the plugins default subprojects.
 		$this->assertSame( array( '', 'admin', 'admin/network', 'cc' ), wp_list_pluck( Stats_Block_Attributes::subprojects( $project, self::ATTRIBUTES ), 'slug' ) );
@@ -184,9 +209,12 @@ class Test_Stats_Block_Core extends Translation_Stats_TestCase {
 		$this->assertSame( 1, preg_match( '/data-tstats-refresh="([^"]+)"/', $html, $matches ) );
 		parse_str( (string) wp_parse_url( html_entity_decode( $matches[1] ), PHP_URL_QUERY ), $query );
 		$this->assertSame( 'wp', $query['type'] );
+		$this->assertSame( '', $query['slug'] );
 		$this->assertSame( ',admin,admin/network,cc', $query['subprojects'] );
+		$this->assertStringContainsString( 'data-slug=""', $html );
+		$this->assertStringContainsString( 'href="https://translate.wordpress.org/locale/pt/default/wp/"', $html );
 
-		$args = array( 'wp', $this->branch, 'pt_PT' );
+		$args = array( 'wp', '', 'pt_PT' );
 		$this->assertIsInt( wp_next_scheduled( Stats_Block_Cache::REFRESH_HOOK, $args ) );
 
 		// Loaded in the background: the version projects, and the installed version stats.
@@ -203,10 +231,21 @@ class Test_Stats_Block_Core extends Translation_Stats_TestCase {
 			$this->translate_requests()
 		);
 
-		// The cached stats, without requests.
+		// The cached stats of the REST API, with the project slug to set the bars width.
 		$this->requested_urls = array();
 
+		$request = new WP_REST_Request( 'GET', '/translation-stats/v1/block-stats' );
+		$request->set_query_params( $query );
+		$data = rest_get_server()->dispatch( $request )->get_data();
+
+		$this->assertSame( 'cached', $data['status'] );
+		$this->assertSame( 'dev', $data['slug'] );
+		$this->assertStringContainsString( '[data-slug="dev"] div.subproject.admin-network', $data['html'] );
+
+		// The cached stats, with the same block ID, without requests.
 		$html = Stats_Block::render( self::ATTRIBUTES );
+
+		$this->assertStringContainsString( 'data-tstats-block="' . $query['id'] . '"', $html );
 
 		$this->assertStringNotContainsString( 'translation-stats-placeholder', $html );
 		$this->assertStringContainsString( 'data-slug="dev"', $html );
@@ -242,7 +281,7 @@ class Test_Stats_Block_Core extends Translation_Stats_TestCase {
 		// Cached before the release: the installed version is still Development.
 		set_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'versions', array( 'dev' => $this->branch . ' - Development' ) );
 
-		( new Stats_Block_Cache() )->refresh( 'wp', 'dev', 'pt_PT' );
+		( new Stats_Block_Cache() )->refresh( 'wp', '', 'pt_PT' );
 
 		$this->assertSame( 'https://translate.wordpress.org/api/projects/wp/', $this->translate_requests()[0] );
 		$this->assertContains( 'https://translate.wordpress.org/api/projects/wp/' . $this->branch . '/admin', $this->translate_requests() );
@@ -258,18 +297,18 @@ class Test_Stats_Block_Core extends Translation_Stats_TestCase {
 
 		$this->mock_translate_api( 200, array( 'sub_projects' => array() ) );
 
-		( new Stats_Block_Cache() )->refresh( 'wp', $this->branch, 'pt_PT' );
+		( new Stats_Block_Cache() )->refresh( 'wp', '', 'pt_PT' );
 
 		$this->assertSame( array( 'https://translate.wordpress.org/api/projects/wp/' ), $this->translate_requests() );
 		$this->assertTrue( Core_Project::not_found() );
 		$this->assertSame( '', Stats_Block::render( self::ATTRIBUTES ) );
-		$this->assertFalse( wp_next_scheduled( Stats_Block_Cache::REFRESH_HOOK, array( 'wp', $this->branch, 'pt_PT' ) ) );
+		$this->assertFalse( wp_next_scheduled( Stats_Block_Cache::REFRESH_HOOK, array( 'wp', '', 'pt_PT' ) ) );
 
 		// translate.wordpress.org unavailable, without the version projects.
 		delete_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'not_found' );
 		$this->mock_translate_api( 503 );
 
-		( new Stats_Block_Cache() )->refresh( 'wp', $this->branch, 'pt_PT' );
+		( new Stats_Block_Cache() )->refresh( 'wp', '', 'pt_PT' );
 
 		$this->assertFalse( Core_Project::not_found() );
 		$this->assertFalse( get_transient( Stats_Block_Cache::LOADING_TRANSIENT ) );
@@ -342,5 +381,155 @@ class Test_Stats_Block_Core extends Translation_Stats_TestCase {
 		$this->assertSame( 'WordPress ' . get_bloginfo( 'version' ), $core['name'] );
 		$this->assertSame( array( '', 'admin', 'admin/network', 'cc' ), wp_list_pluck( $core['subprojects'], 'slug' ) );
 		$this->assertSame( 'WordPress ' . get_bloginfo( 'version' ), $core['subprojects'][0]['name'] );
+	}
+
+
+	/**
+	 * Test the block with a fixed WordPress version project: loaded in the background without the version projects, and not refreshed after a WordPress release.
+	 */
+	public function test_fixed_version() {
+
+		$this->mock_core_api( 70 );
+
+		$attributes = array_merge( self::ATTRIBUTES, array( 'slug' => '7.1.x' ) );
+
+		$html = Stats_Block::render( $attributes );
+
+		$this->assertStringContainsString( 'translation-stats-placeholder', $html );
+		$this->assertStringContainsString( '<strong>WordPress 7.1.x</strong>', $html );
+		$this->assertStringContainsString( 'href="https://translate.wordpress.org/locale/pt/default/wp/7.1.x"', $html );
+
+		$args = array( 'wp', '7.1.x', 'pt_PT' );
+		$this->assertIsInt( wp_next_scheduled( Stats_Block_Cache::REFRESH_HOOK, $args ) );
+
+		( new Stats_Block_Cache() )->refresh( ...$args );
+
+		$this->assertSame(
+			array(
+				'https://translate.wordpress.org/api/projects/wp/7.1.x',
+				'https://translate.wordpress.org/api/projects/wp/7.1.x/admin',
+				'https://translate.wordpress.org/api/projects/wp/7.1.x/admin/network',
+				'https://translate.wordpress.org/api/projects/wp/7.1.x/cc',
+			),
+			$this->translate_requests()
+		);
+
+		$html = Stats_Block::render( array_merge( $attributes, array( 'subprojects' => array( 'admin' ) ) ) );
+
+		$this->assertStringContainsString( 'data-slug="7.1.x"', $html );
+		$this->assertSame( array( '70%' ), $this->percentages( $html ) );
+
+		// Updated in the block editor, without the version projects.
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
+		$this->mock_core_api( 80 );
+
+		$update = new WP_REST_Request( 'POST', '/translation-stats/v1/block-stats' );
+		$update->set_body_params(
+			array(
+				'type'        => 'wp',
+				'slug'        => '7.1.x',
+				'language'    => 'pt_PT',
+				'subprojects' => 'admin',
+			)
+		);
+
+		$this->assertSame( 200, rest_get_server()->dispatch( $update )->get_status() );
+		$this->assertSame( array( 'https://translate.wordpress.org/api/projects/wp/7.1.x/admin' ), $this->translate_requests() );
+	}
+
+
+	/**
+	 * Get the percentages of the stats bars.
+	 *
+	 * @param string $html   Block HTML.
+	 *
+	 * @return array<int, string>   Percentages.
+	 */
+	private function percentages( $html ) {
+		preg_match_all( '#<span class="subproject-bar__percentage">([^<]+)</span>#', $html, $matches );
+		return $matches[1];
+	}
+
+
+	/**
+	 * Test the block loads the installed version project and its stats right away, if filtered.
+	 */
+	public function test_render_loads_right_away_if_filtered() {
+
+		$this->mock_core_api();
+
+		add_filter( 'translation_stats_block_load_stats', '__return_true' );
+
+		$html = Stats_Block::render( self::ATTRIBUTES );
+
+		$this->assertStringNotContainsString( 'translation-stats-placeholder', $html );
+		$this->assertStringContainsString( 'data-slug="dev"', $html );
+		$this->assertSame( array( '95%', '95%', '95%', '95%' ), $this->percentages( $html ) );
+		$this->assertSame( 'https://translate.wordpress.org/api/projects/wp/', $this->translate_requests()[0] );
+		$this->assertFalse( wp_next_scheduled( Stats_Block_Cache::REFRESH_HOOK, array( 'wp', '', 'pt_PT' ) ) );
+
+		// Not found on translate.wordpress.org.
+		delete_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'versions' );
+		$this->mock_translate_api( 200, array( 'sub_projects' => array() ) );
+
+		$this->assertSame( '', Stats_Block::render( self::ATTRIBUTES ) );
+
+		remove_all_filters( 'translation_stats_block_load_stats' );
+	}
+
+
+	/**
+	 * Test the REST API route of the WordPress core version projects, for the users who can edit posts.
+	 */
+	public function test_rest_core_versions() {
+
+		$this->mock_core_api();
+
+		$request = new WP_REST_Request( 'GET', '/translation-stats/v1/block-core-versions' );
+
+		$this->assertSame( 401, rest_get_server()->dispatch( $request )->get_status() );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
+
+		$response = rest_get_server()->dispatch( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame(
+			array(
+				array(
+					'value' => 'dev',
+					'label' => $this->branch . ' - Development',
+				),
+				array(
+					'value' => '5.0.x',
+					'label' => '5.0.x',
+				),
+			),
+			$response->get_data()
+		);
+
+		// The cached version projects, in the editor data.
+		$this->assertSame( $response->get_data(), Stats_Block::editor_data()['core']['versions'] );
+
+		// translate.wordpress.org unavailable.
+		delete_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'versions' );
+		$this->mock_translate_api( 503 );
+
+		$this->assertSame( 503, rest_get_server()->dispatch( $request )->get_status() );
+	}
+
+
+	/**
+	 * Test the block WordPress version project slugs: 'dev' or a version branch, else the installed version.
+	 */
+	public function test_is_version_slug() {
+
+		foreach ( array( 'dev', '7.1.x', '10.0.x', '5.0.x' ) as $slug ) {
+			$this->assertTrue( ! Stats_Block_Attributes::project( array_merge( self::ATTRIBUTES, array( 'slug' => $slug ) ) )->is_installed(), $slug );
+		}
+
+		foreach ( array( '', 'akismet', '7.1', '7.x', 'dev/admin', '7.1.x/admin', ' 7.1.x', "7.1.x\n" ) as $slug ) {
+			$this->assertFalse( ! Stats_Block_Attributes::project( array_merge( self::ATTRIBUTES, array( 'slug' => $slug ) ) )->is_installed(), $slug );
+		}
 	}
 }

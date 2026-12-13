@@ -105,7 +105,7 @@ test.describe( 'Translation Stats block', () => {
 		);
 	} );
 
-	test( 'shows the stats of the installed WordPress version, with the selected subprojects', async ( {
+	test( 'shows the stats of the installed WordPress version, loaded in the background on the published post', async ( {
 		editor,
 		page,
 	} ) => {
@@ -116,10 +116,13 @@ test.describe( 'Translation Stats block', () => {
 			.getByRole( 'combobox', { name: 'Type' } )
 			.selectOption( 'wp' );
 
-		// Without the project search, and with the WordPress subprojects, all selected.
+		// The version search, empty for the installed version, and the WordPress subprojects, all selected.
 		await expect(
-			page.getByRole( 'combobox', { name: 'Plugin' } )
-		).toHaveCount( 0 );
+			page.getByRole( 'combobox', { name: 'Version' } )
+		).toHaveValue( '' );
+		await expect(
+			page.getByText( 'Leave empty for the installed version' )
+		).toBeVisible();
 		await expect(
 			page.getByRole( 'checkbox', { name: 'Administration' } )
 		).toBeChecked();
@@ -131,6 +134,9 @@ test.describe( 'Translation Stats block', () => {
 			.getByRole( 'combobox', { name: 'Language' } )
 			.selectOption( 'pt_PT' );
 
+		// Without the Network Admin subproject.
+		await page.getByRole( 'checkbox', { name: 'Network Admin' } ).uncheck();
+
 		const block = editor.canvas.getByRole( 'document', {
 			name: 'Block: Translation Stats',
 		} );
@@ -141,37 +147,99 @@ test.describe( 'Translation Stats block', () => {
 		).toBeVisible();
 		await expect( block ).toContainText( /WordPress \d+\.\d+/ );
 
-		wpCli( [ 'cron', 'event', 'run', '--due-now' ] );
-		await expect(
-			block.locator( '.subproject-bar__percentage' )
-		).toHaveText( [ '88%', '75%', '60%', '40%' ], { timeout: 20_000 } );
-
-		// Without the Network Admin subproject.
-		await page.getByRole( 'checkbox', { name: 'Network Admin' } ).uncheck();
-		await expect(
-			block.locator( '.subproject-bar__percentage' )
-		).toHaveText( [ '88%', '75%', '40%' ] );
-		await expect(
-			block.locator( '.subproject-bar__name' ).first()
-		).toHaveText( /^\d+\.\d+\.x - Development$/ );
-		await attachScreenshot( 'Block preview of WordPress', block );
-
+		// Published before loading the stats: the placeholder, and the stats shown when loaded in the background.
 		const postId = await editor.publishPost();
 		await page.goto( '/?p=' + postId );
 
 		const published = page.locator( '.wp-block-translation-stats-stats' );
 		await expect(
+			published.locator( '.translation-stats-placeholder' )
+		).toBeVisible();
+
+		wpCli( [ 'cron', 'event', 'run', '--due-now' ] );
+
+		await expect(
 			published.locator( '.subproject-bar__percentage' )
-		).toHaveText( [ '88%', '75%', '40%' ] );
+		).toHaveText( [ '88%', '75%', '40%' ], { timeout: 20_000 } );
+		await expect(
+			published.locator( '.subproject-bar__name' ).first()
+		).toHaveText( /^\d+\.\d+\.x - Development$/ );
+
+		// The bars width of the installed version project, the Development project, loaded on the page.
+		const width = ( subproject ) =>
+			published
+				.locator(
+					`.content__subproject.${ subproject } div.subproject`
+				)
+				.evaluate( ( bar ) =>
+					Math.round(
+						( 100 * bar.getBoundingClientRect().width ) /
+							bar.closest( 'a' ).getBoundingClientRect().width
+					)
+				);
+		expect( await width( 'admin' ) ).toBeGreaterThan( 70 );
+		expect( await width( 'admin' ) ).toBeLessThan( 80 );
+		expect( await width( 'cc' ) ).toBeLessThan( 45 );
+		await expect(
+			published.locator( '.translation-stats-widget' )
+		).toHaveAttribute( 'data-slug', 'dev' );
+		await attachScreenshot(
+			'Published post with the WordPress stats loaded on the page',
+			published
+		);
+
+		// The cached stats, with the translate.wordpress.org link of the version project.
+		await page.reload();
 		await expect(
 			published.locator( '.translation-stats-title a' )
 		).toHaveAttribute(
 			'href',
 			'https://translate.wordpress.org/locale/pt/default/wp/dev'
 		);
-		await attachScreenshot(
-			'Published post with the WordPress stats',
-			published
+	} );
+
+	test( 'shows the stats of a WordPress version on translate.wordpress.org', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'translation-stats/stats' } );
+		await editor.openDocumentSettingsSidebar();
+
+		await page
+			.getByRole( 'combobox', { name: 'Type' } )
+			.selectOption( 'wp' );
+		await page
+			.getByRole( 'combobox', { name: 'Language' } )
+			.selectOption( 'pt_PT' );
+
+		// The version projects on translate.wordpress.org, in the search field.
+		const version = page.getByRole( 'combobox', { name: 'Version' } );
+		await version.fill( '5.0' );
+		await page
+			.getByRole( 'option', { name: '5.0.x', exact: true } )
+			.click();
+
+		const block = editor.canvas.getByRole( 'document', {
+			name: 'Block: Translation Stats',
+		} );
+		await expect( block ).toContainText( 'WordPress 5.0.x' );
+
+		// Updated from the toolbar, without WP-Cron.
+		const update = page.waitForResponse(
+			( response ) =>
+				decodeURIComponent( response.url() ).includes(
+					'translation-stats/v1/block-stats'
+				) && 'POST' === response.request().method()
 		);
+		await editor.clickBlockToolbarButton( 'Update translation stats' );
+		expect( ( await update ).ok() ).toBe( true );
+
+		await expect(
+			block.locator( '.subproject-bar__percentage' )
+		).toHaveText( [ '100%', '100%', '100%', '100%' ] );
+		await expect(
+			block.locator( '.subproject-bar__name' ).first()
+		).toHaveText( '5.0.x' );
+		await attachScreenshot( 'Block preview of WordPress 5.0.x', block );
 	} );
 } );

@@ -36,7 +36,17 @@ if ( ! class_exists( __NAMESPACE__ . '\Core_Project' ) ) {
 
 
 		/**
+		 * Whether the project is of the installed version, that follows the WordPress updates.
+		 *
+		 * @var bool
+		 */
+		protected $installed = false;
+
+
+		/**
 		 * Constructor.
+		 *
+		 * @since 2.2.0
 		 *
 		 * @param string $slug   Version project slug ( e.g. 'dev' or '7.1.x' ).
 		 * @param string $name   Version project name ( e.g. '7.2.x - Development' ). Defaults to the slug.
@@ -44,6 +54,21 @@ if ( ! class_exists( __NAMESPACE__ . '\Core_Project' ) ) {
 		public function __construct( $slug, $name = '' ) {
 			parent::__construct( $slug );
 			$this->name = '' === $name ? $slug : $name;
+		}
+
+
+		/**
+		 * Get a copy of the project as the installed version project, that follows the WordPress updates.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @return Core_Project   The installed version project.
+		 */
+		public function with_installed() {
+			$project            = clone $this;
+			$project->installed = true;
+
+			return $project;
 		}
 
 
@@ -79,11 +104,11 @@ if ( ! class_exists( __NAMESPACE__ . '\Core_Project' ) ) {
 
 			// The Development project name starts with its version branch ( e.g. '7.2.x - Development' ).
 			if ( isset( $versions['dev'] ) && self::version_branch( $versions['dev'] ) === $branch ) {
-				return new self( 'dev', $versions['dev'] );
+				return ( new self( 'dev', $versions['dev'] ) )->with_installed();
 			}
 
 			if ( isset( $versions[ $branch ] ) ) {
-				return new self( $branch, $versions[ $branch ] );
+				return ( new self( $branch, $versions[ $branch ] ) )->with_installed();
 			}
 
 			return null;
@@ -259,6 +284,18 @@ if ( ! class_exists( __NAMESPACE__ . '\Core_Project' ) ) {
 			}
 
 			return $versions;
+		}
+
+
+		/**
+		 * Check if the project is of the installed version, that follows the WordPress updates, or a fixed version project.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @return bool   True if the project is of the installed version.
+		 */
+		public function is_installed() {
+			return $this->installed;
 		}
 
 

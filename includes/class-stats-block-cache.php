@@ -181,7 +181,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Cache' ) ) {
 			set_transient( self::LOADING_TRANSIENT, self::refresh_args( $project, $locale ), 5 * MINUTE_IN_SECONDS );
 
 			// The WordPress core project of the installed version, with the version projects loaded or refreshed.
-			if ( $project instanceof Core_Project ) {
+			if ( $project instanceof Core_Project && $project->is_installed() ) {
 				$project = Core_Project::installed_project( $locale, false );
 			}
 
@@ -203,7 +203,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Cache' ) ) {
 		 * @return array{string, string, string}   Background loading arguments.
 		 */
 		public static function refresh_args( $project, $locale ) {
-			return array( $project->get_type(), $project->get_slug(), (string) $locale->wp_locale );
+			return array( $project->get_type(), Stats_Block_Attributes::block_slug( $project ), (string) $locale->wp_locale );
 		}
 
 		/**

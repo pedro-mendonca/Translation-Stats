@@ -33,6 +33,8 @@ import {
 	debounce,
 	projectName,
 	searchOptions,
+	searchHelp,
+	searchLabel,
 	searchPath,
 	spinIcon,
 	toggleSubproject,
@@ -70,6 +72,17 @@ export default function Edit( { attributes, setAttributes } ) {
 
 	// Projects found on WordPress.org.
 	const [ found, setFound ] = useState( [] );
+
+	// WordPress core version projects on translate.wordpress.org, the cached ones until loaded.
+	const [ versions, setVersions ] = useState( data.core.versions );
+	useEffect( () => {
+		if ( ! isCore ) {
+			return;
+		}
+		apiFetch( { path: '/translation-stats/v1/block-core-versions' } )
+			.then( setVersions )
+			.catch( () => {} );
+	}, [ isCore ] );
 
 	// Updating the stats from translate.wordpress.org, the updates count to render the preview again, and the update error.
 	const [ updating, setUpdating ] = useState( false );
@@ -181,57 +194,46 @@ export default function Edit( { attributes, setAttributes } ) {
 						help={
 							isCore
 								? __(
-										'The translation stats of the installed WordPress version.',
+										'The translation stats of WordPress, of the installed version or of a version on translate.wordpress.org.',
 										'translation-stats'
 									)
 								: undefined
 						}
 					/>
 					{ /* With the space below of the other fields, as the search field has none. */ }
-					{ ! isCore && (
-						<div style={ { marginBottom: '24px' } }>
-							<ComboboxControl
-								__nextHasNoMarginBottom
-								__next40pxDefaultSize
-								label={
-									'themes' === type
-										? __( 'Theme', 'translation-stats' )
-										: __( 'Plugin', 'translation-stats' )
-								}
-								help={
-									'themes' === type
-										? __(
-												'Search the installed themes, or the themes on WordPress.org.',
-												'translation-stats'
-											)
-										: __(
-												'Search the installed plugins, or the plugins on WordPress.org.',
-												'translation-stats'
-											)
-								}
-								value={ slug }
-								options={ searchOptions(
-									projects,
-									found,
-									slug,
-									name
-								) }
-								onFilterValueChange={ search }
-								onChange={ ( value ) =>
-									setAttributes( {
-										slug: value || '',
-										name: value
+					<div style={ { marginBottom: '24px' } }>
+						<ComboboxControl
+							__nextHasNoMarginBottom
+							__next40pxDefaultSize
+							label={ searchLabel( type ) }
+							help={ searchHelp( type, data.core.name ) }
+							value={ slug }
+							options={
+								isCore
+									? searchOptions( versions, [], slug, '' )
+									: searchOptions(
+											projects,
+											found,
+											slug,
+											name
+										)
+							}
+							onFilterValueChange={ isCore ? () => {} : search }
+							onChange={ ( value ) =>
+								setAttributes( {
+									slug: value || '',
+									name:
+										value && ! isCore
 											? projectName(
 													projects,
 													found,
 													value
 												)
 											: '',
-									} )
-								}
-							/>
-						</div>
-					) }
+								} )
+							}
+						/>
+					</div>
 					<SelectControl
 						__nextHasNoMarginBottom
 						__next40pxDefaultSize
@@ -298,7 +300,7 @@ export default function Edit( { attributes, setAttributes } ) {
 							help={
 								isCore
 									? __(
-											'Leave empty to use the installed WordPress version name.',
+											'Leave empty to use the WordPress version name.',
 											'translation-stats'
 										)
 									: __(

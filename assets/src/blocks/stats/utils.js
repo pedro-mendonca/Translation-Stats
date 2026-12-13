@@ -1,7 +1,7 @@
 /**
  * WordPress dependencies
  */
-import { _x } from '@wordpress/i18n';
+import { __, _x, sprintf } from '@wordpress/i18n';
 
 /**
  * Get the plugin subprojects on translate.wordpress.org.
@@ -248,7 +248,13 @@ export function blockProjectName( attributes, installed, coreName ) {
 	}
 
 	if ( 'wp' === attributes.type ) {
-		return coreName;
+		return attributes.slug
+			? sprintf(
+					/* translators: %s: WordPress version project name ( e.g. '7.1.x' ). */
+					__( 'WordPress %s', 'translation-stats' ),
+					coreVersionName( attributes.slug, installed )
+				)
+			: coreName;
 	}
 
 	const project = installed.find(
@@ -289,9 +295,14 @@ export function blockLanguage( language, languages, siteLanguage ) {
  * @return {string} translate.wordpress.org URL.
  */
 export function localeProjectUrl( attributes, localeSlug ) {
-	// The WordPress core projects, as the installed version project is known in the server render.
+	// The WordPress core version project, or the WordPress core projects for the installed version, known in the server render.
 	if ( 'wp' === attributes.type ) {
-		return 'https://translate.wordpress.org/locale/' + localeSlug + '/wp/';
+		return (
+			'https://translate.wordpress.org/locale/' +
+			localeSlug +
+			'/wp/' +
+			attributes.slug
+		);
 	}
 
 	return (
@@ -340,4 +351,72 @@ export function placeholderSubprojects(
 	return pluginSubprojects().filter( ( subproject ) =>
 		attributes.subprojects.includes( subproject.slug )
 	);
+}
+
+/**
+ * Get the name of a WordPress core version project, from the version projects.
+ *
+ * @since 2.2.0
+ *
+ * @param {string}                                slug     Version project slug ( e.g. 'dev' or '7.1.x' ).
+ * @param {Array<{value: string, label: string}>} versions Version projects.
+ *
+ * @return {string} Version project name ( e.g. '7.2.x - Development' ), or the slug if not found.
+ */
+export function coreVersionName( slug, versions ) {
+	const version = versions.find( ( option ) => option.value === slug );
+
+	return version ? version.label : slug;
+}
+
+/**
+ * Get the label of the project search field of a project type.
+ *
+ * @since 2.2.0
+ *
+ * @param {string} type Project type, 'plugins', 'themes' or 'wp'.
+ *
+ * @return {string} Search field label.
+ */
+export function searchLabel( type ) {
+	if ( 'wp' === type ) {
+		return __( 'Version', 'translation-stats' );
+	}
+
+	return 'themes' === type
+		? __( 'Theme', 'translation-stats' )
+		: __( 'Plugin', 'translation-stats' );
+}
+
+/**
+ * Get the help of the project search field of a project type.
+ *
+ * @since 2.2.0
+ *
+ * @param {string} type     Project type, 'plugins', 'themes' or 'wp'.
+ * @param {string} coreName Installed WordPress version name ( e.g. 'WordPress 7.2' ).
+ *
+ * @return {string} Search field help.
+ */
+export function searchHelp( type, coreName ) {
+	if ( 'wp' === type ) {
+		return sprintf(
+			/* translators: %s: Installed WordPress version name ( e.g. 'WordPress 7.2' ). */
+			__(
+				'Search the WordPress versions on translate.wordpress.org. Leave empty for the installed version, %s.',
+				'translation-stats'
+			),
+			coreName
+		);
+	}
+
+	return 'themes' === type
+		? __(
+				'Search the installed themes, or the themes on WordPress.org.',
+				'translation-stats'
+			)
+		: __(
+				'Search the installed plugins, or the plugins on WordPress.org.',
+				'translation-stats'
+			);
 }

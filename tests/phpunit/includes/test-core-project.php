@@ -56,6 +56,11 @@ class Test_Core_Project extends Translation_Stats_TestCase {
 
 		// The name defaults to the slug.
 		$this->assertSame( '7.1.x', ( new Core_Project( '7.1.x' ) )->get_name() );
+
+		// A fixed version project, or the installed version project, that follows the WordPress updates.
+		$this->assertFalse( $project->is_installed() );
+		$this->assertTrue( $project->with_installed()->is_installed() );
+		$this->assertFalse( $project->is_installed() );
 	}
 
 
@@ -279,6 +284,7 @@ class Test_Core_Project extends Translation_Stats_TestCase {
 		$this->assertInstanceOf( Core_Project::class, $project );
 		$this->assertSame( $expected_slug, $project->get_slug() );
 		$this->assertSame( $expected_name, $project->get_name() );
+		$this->assertTrue( $project->is_installed() );
 	}
 
 

@@ -6,6 +6,11 @@
  * @package Translation_Stats
  */
 
+// Without running WP-Cron on the page loads: the tests run the stats loading in the background with WP-CLI, when expected.
+if ( ! defined( 'DISABLE_WP_CRON' ) ) {
+	define( 'DISABLE_WP_CRON', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- WordPress core constant.
+}
+
 /**
  * The WordPress.org plugins, by plugin file, with their translate.wordpress.org stats: percent translated by subproject.
  */
@@ -58,7 +63,8 @@ const TRANSLATION_STATS_E2E_THEMES = array(
 );
 
 /**
- * The percent translated of the WordPress core subprojects of the installed version, by subproject path, empty for the version project.
+ * The percent translated of the WordPress core subprojects of the installed version, the Development project, by subproject path, empty for the version project.
+ * The other version projects are fully translated.
  */
 const TRANSLATION_STATS_E2E_CORE = array(
 	''              => 88,
@@ -146,14 +152,14 @@ function translation_stats_e2e_response( $code, $body ) {
 function translation_stats_e2e_http( $preempt, $args, $url ) {
 
 	// The WordPress core version projects, and the stats of the installed version subprojects.
-	if ( preg_match( '#^https://translate\.wordpress\.org/api/projects/wp/?(?:dev/?(.*?))?/?$#', $url, $matches ) ) {
+	if ( preg_match( '#^https://translate\.wordpress\.org/api/projects/wp/?(?:(dev|5\.0\.x)/?(.*?))?/?$#', $url, $matches ) ) {
 
 		if ( ! isset( $matches[1] ) ) {
 			return translation_stats_e2e_response( 200, array( 'sub_projects' => translation_stats_e2e_core_versions() ) );
 		}
 
-		if ( isset( TRANSLATION_STATS_E2E_CORE[ $matches[1] ] ) ) {
-			return translation_stats_e2e_response( 200, array( 'translation_sets' => array( translation_stats_e2e_translation_set( TRANSLATION_STATS_E2E_CORE[ $matches[1] ] ) ) ) );
+		if ( isset( TRANSLATION_STATS_E2E_CORE[ $matches[2] ] ) ) {
+			return translation_stats_e2e_response( 200, array( 'translation_sets' => array( translation_stats_e2e_translation_set( 'dev' === $matches[1] ? TRANSLATION_STATS_E2E_CORE[ $matches[2] ] : 100 ) ) ) );
 		}
 
 		return translation_stats_e2e_response( 404, array() );

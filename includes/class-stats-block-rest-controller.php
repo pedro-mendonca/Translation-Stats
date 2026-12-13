@@ -46,6 +46,15 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_REST_Controller' ) ) {
 		const SEARCH_ROUTE = '/block-projects';
 
 		/**
+		 * The REST API route of the WordPress core version projects, for the block settings.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @var string
+		 */
+		const CORE_VERSIONS_ROUTE = '/block-core-versions';
+
+		/**
 		 * Number of WordPress.org projects found by the search.
 		 *
 		 * @var int
@@ -70,7 +79,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_REST_Controller' ) ) {
 			return add_query_arg(
 				array(
 					'type'        => $project->get_type(),
-					'slug'        => $project->get_slug(),
+					'slug'        => Stats_Block_Attributes::block_slug( $project ),
 					'language'    => $locale->wp_locale,
 					'subprojects' => implode( ',', wp_list_pluck( $subprojects, 'slug' ) ),
 					'id'          => $block_id,
@@ -159,16 +168,28 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_REST_Controller' ) ) {
 					),
 				)
 			);
+
+			register_rest_route(
+				Projects_REST_Controller::REST_NAMESPACE,
+				self::CORE_VERSIONS_ROUTE,
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_core_versions' ),
+					'permission_callback' => array( $this, 'get_items_permissions_check' ),
+				)
+			);
 		}
 
 		/**
 		 * Get the cached stats bars of a block, or null if not cached yet.
 		 *
 		 * @since 2.1.0
+		 * @since 2.2.0 Added the project slug of the stats, as the WordPress core project of the installed version.
 		 *
 		 * @param WP_REST_Request $request   The REST API request.
 		 *
-		 * @return WP_REST_Response   Response with the stats bars HTML, or null if not cached, and the status: 'cached', 'loading' or 'queued'.
+		 * @return WP_REST_Response   Response with the stats bars HTML, or null if not cached, the status: 'cached', 'loading' or 'queued',
+		 *                            and the project slug of the stats, to set the bars width, or null if not cached.
 		 */
 		public function get_item( $request ) {
 
@@ -180,6 +201,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_REST_Controller' ) ) {
 			);
 
 			$html    = null;
+			$slug    = null;
 			$status  = 'queued';
 			$project = Stats_Block_Attributes::project( $attributes );
 			$locale  = Stats_Block_Attributes::locale( $attributes );
@@ -191,6 +213,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_REST_Controller' ) ) {
 
 				if ( ! empty( $subprojects ) && is_array( $stats ) ) {
 					$html   = Stats_Block::render_stats( $project, $locale, $subprojects, $stats, is_string( $request['id'] ) ? $request['id'] : '' );
+					$slug   = $project->get_slug();
 					$status = 'cached';
 				} else {
 					$status = Stats_Block_Cache::loading_status( $project, $locale );
@@ -200,9 +223,29 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_REST_Controller' ) ) {
 			return rest_ensure_response(
 				array(
 					'html'   => $html,
+					'slug'   => $slug,
 					'status' => $status,
 				)
 			);
+		}
+
+
+		/**
+		 * Get the WordPress core version projects on translate.WordPress.org, for the block settings.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @return WP_REST_Response|WP_Error   Response with the version projects options, or WP_Error if translate.WordPress.org is unavailable.
+		 */
+		public function get_core_versions() {
+
+			$versions = Core_Project::versions();
+
+			if ( is_wp_error( $versions ) ) {
+				return $versions;
+			}
+
+			return rest_ensure_response( Stats_Block::core_versions_options( $versions ) );
 		}
 
 
@@ -243,7 +286,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_REST_Controller' ) ) {
 			$locale  = Stats_Block_Attributes::locale( $attributes );
 
 			// The WordPress core project of the installed version, with the version projects refreshed, as after a WordPress release.
-			if ( 'wp' === $attributes['type'] && null !== $locale ) {
+			if ( $project instanceof Core_Project && $project->is_installed() && null !== $locale ) {
 				$project = Core_Project::installed_project( $locale, true );
 
 				if ( is_wp_error( $project ) ) {

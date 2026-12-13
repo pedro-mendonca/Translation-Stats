@@ -17,6 +17,9 @@ import {
 	searchOptions,
 	searchPath,
 	spinIcon,
+	coreVersionName,
+	searchHelp,
+	searchLabel,
 	toggleSubproject,
 	typeSubprojects,
 	updateRequest,
@@ -328,6 +331,44 @@ describe( 'WordPress core project', () => {
 		expect(
 			localeProjectUrl( { type: 'wp', slug: '' }, 'pt/default' )
 		).toBe( 'https://translate.wordpress.org/locale/pt/default/wp/' );
+	} );
+
+	it( 'gets the translate.wordpress.org URL of a WordPress version project in a language', () => {
+		expect(
+			localeProjectUrl( { type: 'wp', slug: '7.1.x' }, 'pt/default' )
+		).toBe( 'https://translate.wordpress.org/locale/pt/default/wp/7.1.x' );
+	} );
+
+	it( 'gets the WordPress version project name, or the block name', () => {
+		const versions = [
+			{ value: 'dev', label: '7.2.x - Development' },
+			{ value: '7.1.x', label: '7.1.x' },
+		];
+
+		expect( coreVersionName( 'dev', versions ) ).toBe(
+			'7.2.x - Development'
+		);
+		expect( coreVersionName( '6.9.x', versions ) ).toBe( '6.9.x' );
+		expect(
+			blockProjectName(
+				{ type: 'wp', slug: 'dev', name: '' },
+				versions,
+				core.name
+			)
+		).toBe( 'WordPress 7.2.x - Development' );
+	} );
+
+	it( 'gets the search field label and help of each project type', () => {
+		expect( searchLabel( 'wp' ) ).toBe( 'Version' );
+		expect( searchLabel( 'themes' ) ).toBe( 'Theme' );
+		expect( searchLabel( 'plugins' ) ).toBe( 'Plugin' );
+		expect( searchHelp( 'wp', 'WordPress 7.2' ) ).toBe(
+			'Search the WordPress versions on translate.wordpress.org. Leave empty for the installed version, WordPress 7.2.'
+		);
+		expect( searchHelp( 'themes', 'WordPress 7.2' ) ).toContain( 'themes' );
+		expect( searchHelp( 'plugins', 'WordPress 7.2' ) ).toContain(
+			'plugins'
+		);
 	} );
 
 	it( 'gets the selected WordPress core subprojects, or all of them without any selected', () => {
