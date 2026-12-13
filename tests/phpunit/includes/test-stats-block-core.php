@@ -422,7 +422,7 @@ class Test_Stats_Block_Core extends Translation_Stats_TestCase {
 		$this->assertStringContainsString( 'data-slug="7.1.x"', $html );
 		$this->assertSame( array( '70%' ), $this->percentages( $html ) );
 
-		// Updated in the block editor, without the version projects.
+		// Updated in the block editor, with the version projects refreshed.
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
 		$this->mock_core_api( 80 );
 
@@ -437,7 +437,13 @@ class Test_Stats_Block_Core extends Translation_Stats_TestCase {
 		);
 
 		$this->assertSame( 200, rest_get_server()->dispatch( $update )->get_status() );
-		$this->assertSame( array( 'https://translate.wordpress.org/api/projects/wp/7.1.x/admin' ), $this->translate_requests() );
+		$this->assertSame(
+			array(
+				'https://translate.wordpress.org/api/projects/wp/',
+				'https://translate.wordpress.org/api/projects/wp/7.1.x/admin',
+			),
+			$this->translate_requests()
+		);
 	}
 
 
@@ -629,5 +635,69 @@ class Test_Stats_Block_Core extends Translation_Stats_TestCase {
 		$this->assertSame( '7.2.x', Stats_Block_Core::project( '7.2.x' )->get_slug() );
 		$this->assertSame( 'dev', Stats_Block_Core::project( '' )->get_slug() );
 		$this->assertSame( '7.3.x - Development', Stats_Block_Core::project( '' )->get_name() );
+	}
+
+
+	/**
+	 * Test the block pinned to the version branch in development loads the Development project stats, without the version projects cached,
+	 * and not the version branch project, created after the release of the next version.
+	 */
+	public function test_pinned_version_loaded_without_cached_versions() {
+
+		$this->mock_core_api();
+
+		$attributes = array_merge( self::ATTRIBUTES, array( 'slug' => $this->branch ) );
+
+		Stats_Block::render( $attributes );
+
+		$args = array( 'wp', $this->branch, 'pt_PT' );
+		$this->assertIsInt( wp_next_scheduled( Stats_Block_Cache::REFRESH_HOOK, $args ) );
+
+		( new Stats_Block_Cache() )->refresh( ...$args );
+
+		$this->assertSame(
+			array(
+				'https://translate.wordpress.org/api/projects/wp/',
+				'https://translate.wordpress.org/api/projects/wp/dev',
+				'https://translate.wordpress.org/api/projects/wp/dev/admin',
+				'https://translate.wordpress.org/api/projects/wp/dev/admin/network',
+				'https://translate.wordpress.org/api/projects/wp/dev/cc',
+			),
+			$this->translate_requests()
+		);
+
+		$html = Stats_Block::render( $attributes );
+
+		$this->assertStringContainsString( '<strong>WordPress ' . $this->branch . ' - Development</strong>', $html );
+		$this->assertStringContainsString( 'data-slug="dev"', $html );
+		$this->assertSame( array( '95%', '95%', '95%', '95%' ), $this->percentages( $html ) );
+
+		// Loaded right away, if filtered.
+		delete_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'versions' );
+		add_filter( 'translation_stats_block_load_stats', '__return_true' );
+
+		$this->assertStringContainsString( 'data-slug="dev"', Stats_Block::render( $attributes ) );
+
+		remove_all_filters( 'translation_stats_block_load_stats' );
+	}
+
+
+	/**
+	 * Test the block WordPress core project without translate.wordpress.org: not loaded, and not updated in the block editor.
+	 */
+	public function test_loaded_project_unavailable() {
+
+		$this->mock_translate_api( 503 );
+
+		$locale = Stats_Block_Attributes::locale( self::ATTRIBUTES );
+
+		$this->assertWPError( Stats_Block_Core::loaded_project( '', $locale, false ) );
+		$this->assertWPError( Stats_Block_Core::loaded_project( '7.1.x', $locale, true ) );
+		// Without the stats loading.
+		$this->requested_urls = array();
+
+		( new Stats_Block_Cache() )->refresh( 'wp', '7.1.x', 'pt_PT' );
+
+		$this->assertSame( array( 'https://translate.wordpress.org/api/projects/wp/' ), $this->translate_requests() );
 	}
 }

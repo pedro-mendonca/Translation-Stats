@@ -29,11 +29,11 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Attributes' ) ) {
 		 * Get the project of the block.
 		 *
 		 * @since 2.1.0
-		 * @since 2.2.0 The WordPress core project of the installed version.
+		 * @since 2.2.0 The WordPress core projects.
 		 *
 		 * @param BlockAttributes $attributes   Block attributes.
 		 *
-		 * @return Project|null   The plugin, theme or WordPress core project, or null without slug, or if the installed WordPress version isn't on translate.WordPress.org.
+		 * @return Project|null   The plugin, theme or WordPress core project, or null without the plugin or theme slug, or if the installed WordPress version isn't on translate.WordPress.org.
 		 */
 		public static function project( $attributes ) {
 
@@ -56,7 +56,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Attributes' ) ) {
 		 * Get the project name: the block name, the installed plugin or theme name, or the slug.
 		 *
 		 * @since 2.1.0
-		 * @since 2.2.0 The installed plugins by their slug on WordPress.org, and the installed WordPress version name.
+		 * @since 2.2.0 The installed plugins by their slug on WordPress.org, and the WordPress core project names.
 		 *
 		 * @param Project         $project      The plugin or theme project.
 		 * @param BlockAttributes $attributes   Block attributes.

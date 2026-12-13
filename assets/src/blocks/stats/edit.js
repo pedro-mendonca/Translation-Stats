@@ -81,7 +81,11 @@ export default function Edit( { attributes, setAttributes } ) {
 			return;
 		}
 		apiFetch( { path: '/translation-stats/v1/block-core-versions' } )
-			.then( setVersions )
+			.then( ( loaded ) => {
+				// Also for the stats placeholder, with the version project name.
+				data.core.versions = loaded;
+				setVersions( loaded );
+			} )
 			.catch( () => {} );
 	}, [ isCore ] );
 

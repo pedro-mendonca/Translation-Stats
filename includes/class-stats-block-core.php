@@ -9,6 +9,8 @@
 
 namespace Translation_Stats;
 
+use WP_Error;
+
 // Exit if accessed directly.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // @codeCoverageIgnore
@@ -60,6 +62,42 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Core' ) ) {
 
 			return new Core_Project( $slug, $versions[ $slug ] ?? ( 'dev' === $slug ? __( 'Development', 'translation-stats' ) : $slug ) );
 		}
+
+		/**
+		 * Get the WordPress core project of the block, with the version projects loaded from translate.WordPress.org, to load its stats:
+		 * the installed version project, with the version projects refreshed when getting new stats or if not found, as after a WordPress release,
+		 * or the version project, as a version branch in development is pinned to the Development project until its version project is created.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @param mixed  $slug           Block slug: version project slug, 'installed' for the installed version, or empty for the latest version.
+		 * @param Locale $locale         Locale object.
+		 * @param bool   $force_update   True: Refresh the version projects. False: Use the cached version projects.
+		 *
+		 * @return Core_Project|WP_Error|null   The WordPress core project, null if the installed version isn't on translate.WordPress.org,
+		 *                                      or WP_Error if translate.WordPress.org is unavailable.
+		 */
+		public static function loaded_project( $slug, $locale, $force_update ) {
+
+			$slug = is_string( $slug ) ? $slug : '';
+
+			if ( self::INSTALLED_SLUG === $slug ) {
+				return Core_Project::installed_project( $locale, $force_update );
+			}
+
+			if ( $force_update ) {
+				Core_Project::refresh_versions();
+			}
+
+			$versions = Core_Project::versions();
+
+			if ( is_wp_error( $versions ) ) {
+				return $versions;
+			}
+
+			return self::project( $slug );
+		}
+
 		/**
 		 * Get the WordPress core project of the installed version, from the cached version projects.
 		 * Until the version projects are loaded in the background, a project without slug, with the installed version name.
@@ -82,6 +120,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Core' ) ) {
 
 			return ( new Core_Project( '', self::installed_name() ) )->with_installed();
 		}
+
 		/**
 		 * Check if a slug is of a WordPress core version project on translate.WordPress.org: 'dev', or a version branch ( e.g. '7.1.x' ).
 		 *
@@ -94,6 +133,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Core' ) ) {
 		private static function is_version_slug( $slug ) {
 			return 1 === preg_match( '/^(dev|\d+\.\d+\.x)$/D', $slug );
 		}
+
 		/**
 		 * Get the project slug of the block stats loading and REST API URL: 'installed' for the installed WordPress version, that follows the WordPress updates.
 		 *
@@ -106,6 +146,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Core' ) ) {
 		public static function block_slug( $project ) {
 			return $project instanceof Core_Project && $project->is_installed() ? self::INSTALLED_SLUG : $project->get_slug();
 		}
+
 		/**
 		 * Get the installed WordPress version name ( e.g. 'WordPress 7.2' ).
 		 *
@@ -120,6 +161,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Core' ) ) {
 				get_bloginfo( 'version' )
 			);
 		}
+
 		/**
 		 * Get the WordPress core project name: the installed version name, or the version project name.
 		 *

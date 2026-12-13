@@ -163,7 +163,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block' ) ) {
 		 * also in the block editor preview, that shows the stats when loaded.
 		 *
 		 * @since 2.1.0
-		 * @since 2.2.0 The WordPress core projects, with the installed version project loaded right away if filtered.
+		 * @since 2.2.0 The WordPress core projects, with the version projects loaded right away if filtered.
 		 *
 		 * @param BlockAttributes $attributes   Block attributes.
 		 *
@@ -191,9 +191,9 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block' ) ) {
 			 */
 			$load = true === apply_filters( 'translation_stats_block_load_stats', false, $attributes );
 
-			// The WordPress core project of the installed version, with the version projects loaded right away, as the stats.
-			if ( $load && $project instanceof Core_Project && $project->is_installed() ) {
-				$project = Core_Project::installed_project( $locale, false );
+			// The WordPress core project, with the version projects loaded right away, as the stats.
+			if ( $load && $project instanceof Core_Project ) {
+				$project = Stats_Block_Core::loaded_project( $attributes['slug'] ?? '', $locale, false );
 
 				if ( ! $project instanceof Core_Project ) {
 					return '';
@@ -260,7 +260,6 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block' ) ) {
 
 			return null;
 		}
-
 
 
 		/**
