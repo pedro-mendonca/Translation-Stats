@@ -183,6 +183,9 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Cache' ) ) {
 			// The WordPress core project of the installed version, with the version projects loaded or refreshed.
 			if ( $project instanceof Core_Project && $project->is_installed() ) {
 				$project = Core_Project::installed_project( $locale, false );
+			} elseif ( $project instanceof Core_Project && is_null( Core_Project::cached_versions() ) ) {
+				// The version projects, for the version project name.
+				Core_Project::versions();
 			}
 
 			if ( $project instanceof Project ) {
@@ -203,7 +206,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Cache' ) ) {
 		 * @return array{string, string, string}   Background loading arguments.
 		 */
 		public static function refresh_args( $project, $locale ) {
-			return array( $project->get_type(), Stats_Block_Attributes::block_slug( $project ), (string) $locale->wp_locale );
+			return array( $project->get_type(), Stats_Block_Core::block_slug( $project ), (string) $locale->wp_locale );
 		}
 
 		/**

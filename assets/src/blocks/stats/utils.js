@@ -4,6 +4,15 @@
 import { __, _x, sprintf } from '@wordpress/i18n';
 
 /**
+ * The slug of the WordPress core project of the installed version, that follows the WordPress updates.
+ *
+ * @since 2.2.0
+ *
+ * @type {string}
+ */
+export const INSTALLED_SLUG = 'installed';
+
+/**
  * Get the plugin subprojects on translate.wordpress.org.
  *
  * @since 2.1.0
@@ -248,13 +257,13 @@ export function blockProjectName( attributes, installed, coreName ) {
 	}
 
 	if ( 'wp' === attributes.type ) {
-		return attributes.slug
-			? sprintf(
+		return INSTALLED_SLUG === attributes.slug
+			? coreName
+			: sprintf(
 					/* translators: %s: WordPress version project name ( e.g. '7.1.x' ). */
 					__( 'WordPress %s', 'translation-stats' ),
-					coreVersionName( attributes.slug, installed )
-				)
-			: coreName;
+					coreVersionName( attributes.slug || 'dev', installed )
+				);
 	}
 
 	const project = installed.find(
@@ -301,7 +310,9 @@ export function localeProjectUrl( attributes, localeSlug ) {
 			'https://translate.wordpress.org/locale/' +
 			localeSlug +
 			'/wp/' +
-			attributes.slug
+			( INSTALLED_SLUG === attributes.slug
+				? ''
+				: attributes.slug || 'dev' )
 		);
 	}
 
@@ -366,7 +377,44 @@ export function placeholderSubprojects(
 export function coreVersionName( slug, versions ) {
 	const version = versions.find( ( option ) => option.value === slug );
 
-	return version ? version.label : slug;
+	if ( version ) {
+		return version.label;
+	}
+
+	return 'dev' === slug ? __( 'Development', 'translation-stats' ) : slug;
+}
+
+/**
+ * Get the WordPress version options of the block settings: the latest version, the default, the installed version, that follows the WordPress updates,
+ * and the other version projects.
+ *
+ * @since 2.2.0
+ *
+ * @param {Array<{value: string, label: string}>} versions Version projects.
+ * @param {string}                                coreName Installed WordPress version name ( e.g. 'WordPress 7.2' ).
+ *
+ * @return {Array<{value: string, label: string}>} Version options.
+ */
+export function coreVersionOptions( versions, coreName ) {
+	return [
+		{
+			value: 'dev',
+			label: sprintf(
+				/* translators: %s: Latest WordPress version project name ( e.g. '7.3.x - Development' ). */
+				__( 'Latest (%s)', 'translation-stats' ),
+				coreVersionName( 'dev', versions )
+			),
+		},
+		{
+			value: INSTALLED_SLUG,
+			label: sprintf(
+				/* translators: %s: Installed WordPress version name ( e.g. 'WordPress 7.2' ). */
+				__( 'Installed version (%s)', 'translation-stats' ),
+				coreName
+			),
+		},
+		...versions.filter( ( version ) => 'dev' !== version.value ),
+	];
 }
 
 /**
@@ -393,20 +441,15 @@ export function searchLabel( type ) {
  *
  * @since 2.2.0
  *
- * @param {string} type     Project type, 'plugins', 'themes' or 'wp'.
- * @param {string} coreName Installed WordPress version name ( e.g. 'WordPress 7.2' ).
+ * @param {string} type Project type, 'plugins', 'themes' or 'wp'.
  *
  * @return {string} Search field help.
  */
-export function searchHelp( type, coreName ) {
+export function searchHelp( type ) {
 	if ( 'wp' === type ) {
-		return sprintf(
-			/* translators: %s: Installed WordPress version name ( e.g. 'WordPress 7.2' ). */
-			__(
-				'Search the WordPress versions on translate.wordpress.org. Leave empty for the installed version, %s.',
-				'translation-stats'
-			),
-			coreName
+		return __(
+			'The latest version, the installed version, or search the WordPress versions on translate.wordpress.org.',
+			'translation-stats'
 		);
 	}
 

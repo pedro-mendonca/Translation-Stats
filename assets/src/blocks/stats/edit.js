@@ -33,6 +33,7 @@ import {
 	debounce,
 	projectName,
 	searchOptions,
+	coreVersionOptions,
 	searchHelp,
 	searchLabel,
 	searchPath,
@@ -65,7 +66,7 @@ export default function Edit( { attributes, setAttributes } ) {
 
 	const projects = 'themes' === type ? data.themes : data.plugins;
 
-	// The WordPress core project is the installed version, without slug.
+	// The WordPress core project is the latest version without slug, a version project, or the installed version.
 	const isCore = 'wp' === type;
 	const hasProject = isCore || !! slug;
 	const selectable = typeSubprojects( type, data.core );
@@ -194,7 +195,7 @@ export default function Edit( { attributes, setAttributes } ) {
 						help={
 							isCore
 								? __(
-										'The translation stats of WordPress, of the installed version or of a version on translate.wordpress.org.',
+										'The translation stats of WordPress: the latest version, a version on translate.wordpress.org, or the installed version.',
 										'translation-stats'
 									)
 								: undefined
@@ -206,11 +207,19 @@ export default function Edit( { attributes, setAttributes } ) {
 							__nextHasNoMarginBottom
 							__next40pxDefaultSize
 							label={ searchLabel( type ) }
-							help={ searchHelp( type, data.core.name ) }
-							value={ slug }
+							help={ searchHelp( type ) }
+							value={ isCore ? slug || 'dev' : slug }
 							options={
 								isCore
-									? searchOptions( versions, [], slug, '' )
+									? searchOptions(
+											coreVersionOptions(
+												versions,
+												data.core.name
+											),
+											[],
+											slug,
+											''
+										)
 									: searchOptions(
 											projects,
 											found,
@@ -221,7 +230,11 @@ export default function Edit( { attributes, setAttributes } ) {
 							onFilterValueChange={ isCore ? () => {} : search }
 							onChange={ ( value ) =>
 								setAttributes( {
-									slug: value || '',
+									// The latest WordPress version, the default, without slug.
+									slug:
+										isCore && 'dev' === value
+											? ''
+											: value || '',
 									name:
 										value && ! isCore
 											? projectName(

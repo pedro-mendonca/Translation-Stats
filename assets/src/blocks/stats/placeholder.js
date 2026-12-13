@@ -12,6 +12,7 @@ import {
 	blockLanguage,
 	blockProjectName,
 	coreVersionName,
+	INSTALLED_SLUG,
 	localeProjectUrl,
 	placeholderSubprojects,
 } from './utils';
@@ -85,11 +86,11 @@ export default function BlockPlaceholder( props ) {
 
 	// The WordPress core version project bar name, as the server render.
 	const coreSubprojects = data.core.subprojects.map( ( subproject ) =>
-		'' === subproject.slug && attributes.slug
+		'' === subproject.slug && INSTALLED_SLUG !== attributes.slug
 			? {
 					slug: '',
 					name: coreVersionName(
-						attributes.slug,
+						attributes.slug || 'dev',
 						data.core.versions
 					),
 				}

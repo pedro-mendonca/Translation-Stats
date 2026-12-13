@@ -79,7 +79,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_REST_Controller' ) ) {
 			return add_query_arg(
 				array(
 					'type'        => $project->get_type(),
-					'slug'        => Stats_Block_Attributes::block_slug( $project ),
+					'slug'        => Stats_Block_Core::block_slug( $project ),
 					'language'    => $locale->wp_locale,
 					'subprojects' => implode( ',', wp_list_pluck( $subprojects, 'slug' ) ),
 					'id'          => $block_id,

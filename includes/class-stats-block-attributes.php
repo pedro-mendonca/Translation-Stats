@@ -38,7 +38,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Attributes' ) ) {
 		public static function project( $attributes ) {
 
 			if ( 'wp' === ( $attributes['type'] ?? 'plugins' ) ) {
-				return self::core_project( isset( $attributes['slug'] ) && is_string( $attributes['slug'] ) ? $attributes['slug'] : '' );
+				return Stats_Block_Core::project( isset( $attributes['slug'] ) && is_string( $attributes['slug'] ) ? $attributes['slug'] : '' );
 			}
 
 			$slug = isset( $attributes['slug'] ) && is_string( $attributes['slug'] ) ? sanitize_title( $attributes['slug'] ) : '';
@@ -50,63 +50,6 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Attributes' ) ) {
 			$type = $attributes['type'] ?? 'plugins';
 
 			return 'themes' === $type ? new Theme_Project( $slug ) : new Plugin_Project( $slug );
-		}
-
-		/**
-		 * Get the WordPress core project of the block: a version project, or the installed version project, from the cached version projects, without requests to translate.WordPress.org.
-		 * Until the version projects are loaded in the background, the installed version project without slug, with the installed version name.
-		 *
-		 * @since 2.2.0
-		 *
-		 * @param string $slug   Version project slug ( e.g. 'dev' or '7.1.x' ), or empty for the installed version.
-		 *
-		 * @return Core_Project|null   The WordPress core project, or null if the installed version isn't on translate.WordPress.org.
-		 */
-		public static function core_project( $slug = '' ) {
-
-			if ( self::is_version_slug( $slug ) ) {
-				return new Core_Project( $slug, Core_Project::cached_versions()[ $slug ] ?? $slug );
-			}
-
-			if ( Core_Project::not_found() ) {
-				return null;
-			}
-
-			$project = is_null( Core_Project::cached_versions() ) ? null : Core_Project::installed();
-
-			if ( $project instanceof Core_Project ) {
-				return $project;
-			}
-
-			return ( new Core_Project( '', self::core_name() ) )->with_installed();
-		}
-
-		/**
-		 * Get the project slug of the block stats loading and REST API URL: empty for the installed WordPress version, that follows the WordPress updates.
-		 *
-		 * @since 2.2.0
-		 *
-		 * @param Project $project   The plugin, theme or WordPress core project.
-		 *
-		 * @return string   Project slug, or empty for the installed WordPress version.
-		 */
-		public static function block_slug( $project ) {
-			return $project instanceof Core_Project && $project->is_installed() ? '' : $project->get_slug();
-		}
-
-		/**
-		 * Get the installed WordPress version name ( e.g. 'WordPress 7.2' ).
-		 *
-		 * @since 2.2.0
-		 *
-		 * @return string   WordPress version name.
-		 */
-		public static function core_name() {
-			return sprintf(
-				/* translators: %s: WordPress version. */
-				__( 'WordPress %s', 'translation-stats' ),
-				get_bloginfo( 'version' )
-			);
 		}
 
 		/**
@@ -127,7 +70,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Attributes' ) ) {
 			}
 
 			if ( $project instanceof Core_Project ) {
-				return self::core_project_name( $project );
+				return Stats_Block_Core::project_name( $project );
 			}
 
 			if ( 'themes' === $project->get_type() ) {
@@ -146,40 +89,6 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Attributes' ) ) {
 			}
 
 			return $project->get_slug();
-		}
-
-		/**
-		 * Check if a slug is of a WordPress core version project on translate.WordPress.org: 'dev', or a version branch ( e.g. '7.1.x' ).
-		 *
-		 * @since 2.2.0
-		 *
-		 * @param string $slug   Version project slug.
-		 *
-		 * @return bool   True if a version project slug.
-		 */
-		private static function is_version_slug( $slug ) {
-			return 1 === preg_match( '/^(dev|\d+\.\d+\.x)$/D', $slug );
-		}
-		/**
-		 * Get the WordPress core project name: the installed version name, or the version project name.
-		 *
-		 * @since 2.2.0
-		 *
-		 * @param Core_Project $project   The WordPress core project.
-		 *
-		 * @return string   Project name ( e.g. 'WordPress 7.2' or 'WordPress 7.1.x' ).
-		 */
-		private static function core_project_name( $project ) {
-
-			if ( $project->is_installed() ) {
-				return self::core_name();
-			}
-
-			return sprintf(
-				/* translators: %s: WordPress version project name ( e.g. '7.1.x' ). */
-				__( 'WordPress %s', 'translation-stats' ),
-				$project->get_name()
-			);
 		}
 
 		/**

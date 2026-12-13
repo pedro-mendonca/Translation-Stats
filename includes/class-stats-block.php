@@ -148,8 +148,8 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block' ) ) {
 				'plugins'      => $plugins,
 				'themes'       => $themes,
 				'core'         => array(
-					'name'        => Stats_Block_Attributes::core_name(),
-					'subprojects' => Translations_API::core_subprojects( Stats_Block_Attributes::core_name() ),
+					'name'        => Stats_Block_Core::installed_name(),
+					'subprojects' => Translations_API::core_subprojects( Stats_Block_Core::installed_name() ),
 					'versions'    => self::core_versions_options( Core_Project::cached_versions() ?? array() ),
 				),
 			);

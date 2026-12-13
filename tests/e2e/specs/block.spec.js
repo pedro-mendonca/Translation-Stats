@@ -116,13 +116,20 @@ test.describe( 'Translation Stats block', () => {
 			.getByRole( 'combobox', { name: 'Type' } )
 			.selectOption( 'wp' );
 
-		// The version search, empty for the installed version, and the WordPress subprojects, all selected.
-		await expect(
-			page.getByRole( 'combobox', { name: 'Version' } )
-		).toHaveValue( '' );
-		await expect(
-			page.getByText( 'Leave empty for the installed version' )
-		).toBeVisible();
+		// The latest version by default, and the WordPress subprojects, all selected.
+		const version = page.getByRole( 'combobox', { name: 'Version' } );
+		await expect( version ).toHaveValue(
+			/^Latest \(\d+\.\d+\.x - Development\)$/
+		);
+
+		// The installed version, that follows the WordPress updates.
+		await version.fill( 'Installed' );
+		await page
+			.getByRole( 'option', {
+				name: /^Installed version \(WordPress \d+\.\d+/,
+			} )
+			.click();
+		await expect( version ).toHaveValue( /^Installed version/ );
 		await expect(
 			page.getByRole( 'checkbox', { name: 'Administration' } )
 		).toBeChecked();
@@ -145,7 +152,7 @@ test.describe( 'Translation Stats block', () => {
 		await expect(
 			block.locator( '.translation-stats-placeholder' )
 		).toBeVisible();
-		await expect( block ).toContainText( /WordPress \d+\.\d+/ );
+		await expect( block ).toContainText( /WordPress \d+\.\d+(?!\.x)/ );
 
 		// Published before loading the stats: the placeholder, and the stats shown when loaded in the background.
 		const postId = await editor.publishPost();
