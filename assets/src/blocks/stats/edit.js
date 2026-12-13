@@ -34,6 +34,7 @@ import {
 	projectName,
 	searchOptions,
 	coreVersionOptions,
+	loadCoreVersions,
 	searchHelp,
 	searchLabel,
 	searchPath,
@@ -80,7 +81,7 @@ export default function Edit( { attributes, setAttributes } ) {
 		if ( ! isCore ) {
 			return;
 		}
-		apiFetch( { path: '/translation-stats/v1/block-core-versions' } )
+		loadCoreVersions( apiFetch )
 			.then( ( loaded ) => {
 				// Also for the stats placeholder, with the version project name.
 				data.core.versions = loaded;

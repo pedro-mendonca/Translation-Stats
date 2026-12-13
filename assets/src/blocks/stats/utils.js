@@ -506,3 +506,32 @@ export function searchHelp( type ) {
 				'translation-stats'
 			);
 }
+
+/**
+ * The request of the WordPress version projects, shared by the blocks of the editor.
+ *
+ * @type {Promise<Array<{value: string, label: string}>>|null}
+ */
+let coreVersionsRequest = null;
+
+/**
+ * Load the WordPress version projects on translate.wordpress.org, once for all the blocks of the editor, or again after a failed request.
+ *
+ * @since 2.2.0
+ *
+ * @param {(options: {path: string}) => Promise<Array<{value: string, label: string}>>} fetch The REST API fetch, as apiFetch.
+ *
+ * @return {Promise<Array<{value: string, label: string}>>} Version projects.
+ */
+export function loadCoreVersions( fetch ) {
+	if ( ! coreVersionsRequest ) {
+		coreVersionsRequest = fetch( {
+			path: '/translation-stats/v1/block-core-versions',
+		} ).catch( ( error ) => {
+			coreVersionsRequest = null;
+			throw error;
+		} );
+	}
+
+	return coreVersionsRequest;
+}

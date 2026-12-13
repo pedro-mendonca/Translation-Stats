@@ -21,6 +21,7 @@ import {
 	coreVersionBranch,
 	coreVersionOptions,
 	coreVersionSlug,
+	loadCoreVersions,
 	INSTALLED_SLUG,
 	searchHelp,
 	searchLabel,
@@ -457,6 +458,24 @@ describe( 'WordPress core project', () => {
 				released
 			)
 		).toBe( 'https://translate.wordpress.org/locale/pt/default/wp/7.2.x' );
+	} );
+
+	it( 'loads the WordPress version projects once for all the blocks, or again after a failed request', async () => {
+		const versions = [ { value: 'dev', label: '7.2.x - Development' } ];
+		const failing = vi.fn().mockRejectedValue( new Error( 'Offline' ) );
+
+		await expect( loadCoreVersions( failing ) ).rejects.toThrow(
+			'Offline'
+		);
+
+		const fetch = vi.fn().mockResolvedValue( versions );
+
+		expect( await loadCoreVersions( fetch ) ).toBe( versions );
+		expect( await loadCoreVersions( fetch ) ).toBe( versions );
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+		expect( fetch ).toHaveBeenCalledWith( {
+			path: '/translation-stats/v1/block-core-versions',
+		} );
 	} );
 
 	it( 'gets the search field label and help of each project type', () => {
