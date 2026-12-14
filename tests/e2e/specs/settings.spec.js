@@ -1,8 +1,47 @@
 /**
- * End-to-end tests of the settings page: the plugins and themes tables.
+ * End-to-end tests of the settings page: the plugins and themes tables, the settings form, the language, and the tools.
  */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
-const { setOptions, attachScreenshot } = require( '../utils' );
+const { wpCli, setOptions, attachScreenshot } = require( '../utils' );
+
+// The Hello Dolly settings, with all its subprojects.
+const HELLO_DOLLY = {
+	'hello-dolly': {
+		enabled: 'true',
+		dev: 'true',
+		'dev-readme': 'true',
+		stable: 'true',
+		'stable-readme': 'true',
+	},
+};
+
+/**
+ * Get the saved Translation Stats settings.
+ *
+ * @return {Object} Settings.
+ */
+function getOptions() {
+	return JSON.parse(
+		wpCli( [ 'option', 'get', 'tstats_settings', '--format=json' ] )
+	);
+}
+
+/**
+ * Count the cached translation stats of the plugins, themes and WordPress.
+ *
+ * @return {number} Transients count.
+ */
+function countCachedStats() {
+	return parseInt(
+		wpCli( [
+			'transient',
+			'list',
+			'--search=translation_stats_*',
+			'--format=count',
+		] ),
+		10
+	);
+}
 
 /**
  * Get the names of the visible rows of a settings table.
@@ -42,6 +81,7 @@ test.describe( 'Settings plugins table', () => {
 		expect( await rowNames( table, 'plugin-name' ) ).toEqual( [
 			'Example Plugin',
 			'Hello Dolly',
+			'Local Plugin',
 			'Translation Stats',
 		] );
 
@@ -50,6 +90,7 @@ test.describe( 'Settings plugins table', () => {
 		await expect( name ).toHaveAttribute( 'aria-sort', 'descending' );
 		expect( await rowNames( table, 'plugin-name' ) ).toEqual( [
 			'Translation Stats',
+			'Local Plugin',
 			'Hello Dolly',
 			'Example Plugin',
 		] );
@@ -112,7 +153,7 @@ test.describe( 'Settings plugins table', () => {
 		await expect( page.locator( '#plugins-search-input' ) ).toHaveValue(
 			''
 		);
-		expect( await rowNames( table, 'plugin-name' ) ).toHaveLength( 3 );
+		expect( await rowNames( table, 'plugin-name' ) ).toHaveLength( 4 );
 	} );
 
 	test( 'enables a plugin on WordPress.org, with its subprojects, and saves', async ( {
@@ -124,8 +165,8 @@ test.describe( 'Settings plugins table', () => {
 
 		// The plugins not on WordPress.org can't be enabled.
 		await expect(
-			page.locator( '#tstats-table-plugins tr.disabled' )
-		).toContainText( 'Translation Stats' );
+			page.locator( '#tstats-table-plugins tr.disabled td.plugin-name' )
+		).toContainText( [ 'Local Plugin', 'Translation Stats' ] );
 
 		await row.locator( 'input.checkbox-plugin' ).check();
 		await expect(
@@ -215,5 +256,162 @@ test.describe( 'Settings themes table', () => {
 			'Themes search',
 			page.locator( '#tab-themes' )
 		);
+	} );
+} );
+
+test.describe( 'Settings language', () => {
+	test( 'shows the translation stats in the language of the settings', async ( {
+		admin,
+		page,
+	} ) => {
+		setOptions( { plugins: HELLO_DOLLY } );
+		await admin.visitAdminPage(
+			'options-general.php',
+			'page=translation-stats#settings'
+		);
+
+		// German, from the WordPress translations.
+		await page
+			.getByRole( 'combobox', { name: 'Select translation language' } )
+			.selectOption( 'de_DE' );
+		await page.getByRole( 'button', { name: 'Save Changes' } ).click();
+
+		await expect( page ).toHaveURL( /#settings$/ );
+		expect( getOptions().settings.translation_language ).toBe( 'de_DE' );
+
+		// The plugins stats in German, with the links to the German translations.
+		await admin.visitAdminPage( 'plugins.php' );
+
+		const stats = page.locator(
+			'tr[data-slug="hello-dolly"] td.column-translation-stats'
+		);
+
+		await expect(
+			stats.locator( '.subproject-bar__percentage' )
+		).toHaveText( [ '50%', '60%', '30%', '70%' ] );
+		await expect(
+			stats.getByRole( 'link', { name: 'Deutsch' } )
+		).toBeVisible();
+		await expect(
+			stats.locator( '.content__subproject.stable a' )
+		).toHaveAttribute(
+			'href',
+			'https://translate.wordpress.org/projects/wp-plugins/hello-dolly/stable/de/default'
+		);
+		await attachScreenshot(
+			'Hello Dolly translation stats in German',
+			stats
+		);
+
+		// The WordPress stats in German.
+		await admin.visitAdminPage( 'update-core.php' );
+
+		const widget = page.locator( '#translation-stats-core' );
+
+		await expect(
+			widget.locator( '.subproject-bar__percentage' )
+		).toHaveText( [ '12%', '25%', '40%', '60%' ] );
+		await expect(
+			widget.getByRole( 'link', { name: 'Deutsch' } )
+		).toBeVisible();
+	} );
+} );
+
+test.describe( 'Settings tools', () => {
+	test.beforeEach( async ( { admin } ) => {
+		setOptions( { plugins: HELLO_DOLLY } );
+
+		// The stats cached when loaded on the Plugins screen.
+		await admin.visitAdminPage( 'plugins.php' );
+		await expect(
+			admin.page.locator(
+				'tr[data-slug="hello-dolly"] .subproject-bar__percentage'
+			)
+		).toHaveCount( 4 );
+
+		await admin.visitAdminPage(
+			'options-general.php',
+			'page=translation-stats#tools'
+		);
+	} );
+
+	test( 'cleans the cache, after the confirmation', async ( { page } ) => {
+		expect( countCachedStats() ).toBeGreaterThan( 0 );
+
+		const clean = page.getByRole( 'button', { name: 'Clean' } );
+
+		// Canceled, the stats stay cached.
+		page.once( 'dialog', ( dialog ) => dialog.dismiss() );
+		await clean.click();
+
+		expect( countCachedStats() ).toBeGreaterThan( 0 );
+
+		// Confirmed, the stats are deleted.
+		page.once( 'dialog', ( dialog ) => dialog.accept() );
+		await clean.click();
+
+		await expect(
+			page.getByText( 'Cache cleaned successfully.' )
+		).toBeVisible();
+		expect( countCachedStats() ).toBe( 0 );
+	} );
+
+	test( 'resets the settings, after the confirmation', async ( { page } ) => {
+		const reset = page.getByRole( 'button', { name: 'Reset' } );
+
+		// Canceled, the settings stay.
+		page.once( 'dialog', ( dialog ) => dialog.dismiss() );
+		await reset.click();
+
+		expect( getOptions().plugins ).toEqual( HELLO_DOLLY );
+
+		// Confirmed, the default settings: without plugins, in the site language.
+		page.once( 'dialog', ( dialog ) => dialog.accept() );
+		await reset.click();
+
+		await expect(
+			page.getByText( 'Settings restored successfully.' )
+		).toBeVisible();
+
+		const options = getOptions();
+
+		expect( Object.keys( options.plugins ) ).toHaveLength( 0 );
+		expect( options.settings.translation_language ).toBe( 'site-default' );
+		expect( options.settings.show_warnings ).toBe( true );
+	} );
+
+	test( 'caches the stats for the expiration of the settings', async ( {
+		admin,
+		page,
+	} ) => {
+		await page
+			.getByRole( 'combobox', { name: 'Select cache expiration' } )
+			.selectOption( '3600' );
+		await page.getByRole( 'button', { name: 'Save Changes' } ).click();
+
+		await expect( page ).toHaveURL( /#tools$/ );
+		expect( getOptions().settings.transients_expiration ).toBe( '3600' );
+
+		// The stats loaded again, cached for 60 minutes.
+		wpCli( [ 'transient', 'delete', '--all' ] );
+		await admin.visitAdminPage( 'plugins.php' );
+		await expect(
+			page.locator(
+				'tr[data-slug="hello-dolly"] .subproject-bar__percentage'
+			)
+		).toHaveCount( 4 );
+
+		const timeout = parseInt(
+			wpCli( [
+				'option',
+				'get',
+				'_transient_timeout_translation_stats_plugin_hello-dolly_stable_pt_PT',
+			] ),
+			10
+		);
+		const expiration = timeout - Math.floor( Date.now() / 1000 );
+
+		expect( expiration ).toBeGreaterThan( 3500 );
+		expect( expiration ).toBeLessThanOrEqual( 3600 );
 	} );
 } );

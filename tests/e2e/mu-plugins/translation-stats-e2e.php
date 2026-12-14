@@ -102,18 +102,36 @@ function translation_stats_e2e_core_versions() {
 
 
 /**
- * Get the translation set of the Portuguese (Portugal) Locale, as in the translate.wordpress.org API.
+ * Get the translation sets of a project, as in the translate.wordpress.org API: Portuguese (Portugal), and German, with the rest of the strings translated.
  *
- * @param int $percent   Percent translated.
+ * @param int $percent   Percent translated in Portuguese (Portugal).
+ *
+ * @return array<int, array<string, int|string>>   Translation sets.
+ */
+function translation_stats_e2e_translation_sets( $percent ) {
+	return array(
+		translation_stats_e2e_translation_set( $percent, 'Portuguese (Portugal)', 'pt', 'pt_PT' ),
+		translation_stats_e2e_translation_set( 100 - $percent, 'German', 'de', 'de_DE' ),
+	);
+}
+
+
+/**
+ * Get a translation set, as in the translate.wordpress.org API.
+ *
+ * @param int    $percent     Percent translated.
+ * @param string $name        Locale name.
+ * @param string $locale      GlotPress Locale slug.
+ * @param string $wp_locale   WordPress Locale.
  *
  * @return array<string, int|string>   Translation set.
  */
-function translation_stats_e2e_translation_set( $percent ) {
+function translation_stats_e2e_translation_set( $percent, $name, $locale, $wp_locale ) {
 	return array(
-		'name'               => 'Portuguese (Portugal)',
-		'locale'             => 'pt',
+		'name'               => $name,
+		'locale'             => $locale,
 		'slug'               => 'default',
-		'wp_locale'          => 'pt_PT',
+		'wp_locale'          => $wp_locale,
 		'current_count'      => $percent,
 		'untranslated_count' => 100 - $percent,
 		'waiting_count'      => 0,
@@ -126,14 +144,15 @@ function translation_stats_e2e_translation_set( $percent ) {
 /**
  * Get a mocked HTTP API response.
  *
- * @param int   $code   Response code.
- * @param array $body   Response body, encoded as JSON.
+ * @param int                   $code      Response code.
+ * @param array                 $body      Response body, encoded as JSON.
+ * @param array<string, string> $headers   Response headers, with lowercase names.
  *
  * @return array<string, mixed>   HTTP API response.
  */
-function translation_stats_e2e_response( $code, $body ) {
+function translation_stats_e2e_response( $code, $body, $headers = array() ) {
 	return array(
-		'headers'  => array(),
+		'headers'  => $headers,
 		'body'     => (string) wp_json_encode( $body ),
 		'response' => array(
 			'code'    => $code,
@@ -142,6 +161,47 @@ function translation_stats_e2e_response( $code, $body ) {
 		'cookies'  => array(),
 		'filename' => null,
 	);
+}
+
+
+/**
+ * Get the translate.wordpress.org API error set by the tests, in the translation_stats_e2e_api option:
+ * - code and failures: the status code, as 429 (rate limited) or 503 (unavailable), of the first attempts of each request in the page load,
+ *   with a Retry-After of 0 seconds, to retry without waiting.
+ * - not_found: the project paths not found (404), as wp-plugins/<slug> with its subprojects, or wp-plugins/<slug>/<subproject>.
+ *
+ * @param string $url   Request URL.
+ *
+ * @return false|array<string, mixed>   Error response, or false if none.
+ */
+function translation_stats_e2e_api_error( $url ) {
+
+	// The request attempts in the page load, by URL.
+	static $attempts = array();
+
+	if ( ! preg_match( '#^https://translate\.wordpress\.org/api/projects/(.*?)/?$#', $url, $matches ) ) {
+		return false;
+	}
+
+	$api = get_option( 'translation_stats_e2e_api' );
+
+	if ( ! is_array( $api ) ) {
+		return false;
+	}
+
+	foreach ( $api['not_found'] ?? array() as $path ) {
+		if ( $matches[1] === $path || 0 === strpos( $matches[1], $path . '/' ) ) {
+			return translation_stats_e2e_response( 404, array() );
+		}
+	}
+
+	$attempts[ $url ] = ( $attempts[ $url ] ?? 0 ) + 1;
+
+	if ( ! empty( $api['code'] ) && $attempts[ $url ] <= intval( $api['failures'] ?? 0 ) ) {
+		return translation_stats_e2e_response( intval( $api['code'] ), array(), array( 'retry-after' => '0' ) );
+	}
+
+	return false;
 }
 
 
@@ -156,6 +216,11 @@ function translation_stats_e2e_response( $code, $body ) {
  */
 function translation_stats_e2e_http( $preempt, $args, $url ) {
 
+	$error = translation_stats_e2e_api_error( $url );
+	if ( false !== $error ) {
+		return $error;
+	}
+
 	// The WordPress core version projects, and the stats of the installed version subprojects.
 	if ( preg_match( '#^https://translate\.wordpress\.org/api/projects/wp/?(?:(dev|5\.0\.x)/?(.*?))?/?$#', $url, $matches ) ) {
 
@@ -164,7 +229,7 @@ function translation_stats_e2e_http( $preempt, $args, $url ) {
 		}
 
 		if ( isset( TRANSLATION_STATS_E2E_CORE[ $matches[2] ] ) ) {
-			return translation_stats_e2e_response( 200, array( 'translation_sets' => array( translation_stats_e2e_translation_set( 'dev' === $matches[1] ? TRANSLATION_STATS_E2E_CORE[ $matches[2] ] : 100 ) ) ) );
+			return translation_stats_e2e_response( 200, array( 'translation_sets' => translation_stats_e2e_translation_sets( 'dev' === $matches[1] ? TRANSLATION_STATS_E2E_CORE[ $matches[2] ] : 100 ) ) );
 		}
 
 		return translation_stats_e2e_response( 404, array() );
@@ -191,7 +256,7 @@ function translation_stats_e2e_http( $preempt, $args, $url ) {
 		// The theme stats are in the project.
 		$percent = TRANSLATION_STATS_E2E_THEMES[ $slug ] ?? TRANSLATION_STATS_E2E_THEMES_PERCENT;
 
-		return translation_stats_e2e_response( 200, array( 'translation_sets' => array( translation_stats_e2e_translation_set( $percent ) ) ) );
+		return translation_stats_e2e_response( 200, array( 'translation_sets' => translation_stats_e2e_translation_sets( $percent ) ) );
 	}
 
 	// The installed and the not installed plugins, by slug.
@@ -212,7 +277,7 @@ function translation_stats_e2e_http( $preempt, $args, $url ) {
 		}
 
 		if ( isset( $plugin['stats'][ $subproject ] ) ) {
-			return translation_stats_e2e_response( 200, array( 'translation_sets' => array( translation_stats_e2e_translation_set( $plugin['stats'][ $subproject ] ) ) ) );
+			return translation_stats_e2e_response( 200, array( 'translation_sets' => translation_stats_e2e_translation_sets( $plugin['stats'][ $subproject ] ) ) );
 		}
 	}
 
@@ -318,7 +383,7 @@ add_filter( 'pre_site_transient_update_core', 'translation_stats_e2e_update_core
 
 
 /**
- * Set the WordPress translations, as the WordPress.org translations API: Portuguese (Portugal).
+ * Set the WordPress translations, as the WordPress.org translations API: Portuguese (Portugal) and German.
  *
  * @param false|array $result   Translations, or false to request them.
  * @param string      $type     Type of translations.
@@ -345,6 +410,20 @@ function translation_stats_e2e_translations_api( $result, $type ) {
 				),
 				'strings'      => array(
 					'continue' => 'Continuar',
+				),
+			),
+			array(
+				'language'     => 'de_DE',
+				'version'      => get_bloginfo( 'version' ),
+				'updated'      => '2026-01-01 00:00:00',
+				'english_name' => 'German',
+				'native_name'  => 'Deutsch',
+				'package'      => '',
+				'iso'          => array(
+					1 => 'de',
+				),
+				'strings'      => array(
+					'continue' => 'Weiter',
 				),
 			),
 		),
