@@ -28,6 +28,7 @@ import ServerSideRender from '@wordpress/server-side-render';
  */
 import data from './editor-data';
 import BlockPlaceholder from './placeholder';
+import icon from './icon';
 import { watchBlocks } from './refresh';
 import {
 	debounce,
@@ -374,7 +375,7 @@ export default function Edit( { attributes, setAttributes } ) {
 				</div>
 			) : (
 				<Placeholder
-					icon="translation"
+					icon={ icon }
 					label={ __( 'Translation Stats', 'translation-stats' ) }
 					instructions={ __(
 						'Select a plugin, a theme or WordPress in the block settings, to show its translation stats from translate.wordpress.org.',
