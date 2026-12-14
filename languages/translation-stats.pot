@@ -2,44 +2,49 @@
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Translation Stats 2.1.1\n"
-"Report-Msgid-Bugs-To: https://github.com/pedro-mendonca/Translation-Stats/issues\n"
+"Project-Id-Version: Translation Stats 2.2.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/translation-stats\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-05T09:50:36+00:00\n"
+"POT-Creation-Date: 2026-12-14T09:43:37+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: translation-stats\n"
 
 #. Plugin Name of the plugin
 #. translators: Plugin name, do not translate!
-#: translation-stats.php:12
+#: translation-stats.php
 #: includes/class-settings-footer.php:60
 #: includes/class-settings-section-debug.php:169
-#: assets/src/blocks/stats/edit.js:315
+#: assets/src/blocks/stats/edit.js:378
 msgid "Translation Stats"
 msgstr ""
 
 #. Plugin URI of the plugin
 #. Author URI of the plugin
-#: translation-stats.php:13
-#: translation-stats.php:21
+#: translation-stats.php
 msgid "https://translationstats.com"
 msgstr ""
 
 #. Description of the plugin
-#: translation-stats.php:15
+#: translation-stats.php
 #: includes/class-settings-widgets.php:57
-msgid "Show plugins and themes translation stats on your WordPress install."
+msgid "Show plugins, themes and WordPress translation stats on your WordPress install."
 msgstr ""
 
 #. Author of the plugin
-#: translation-stats.php:20
+#: translation-stats.php
 #: includes/class-settings-footer.php:70
 msgid "Pedro Mendonça"
+msgstr ""
+
+#. translators: combined name for locales: 1: name in English, 2: native name
+#: assets/lib/locales/locales.php:234
+#, php-format
+msgid "%1$s/%2$s"
 msgstr ""
 
 #: includes/class-activation.php:75
@@ -52,20 +57,54 @@ msgstr ""
 msgid "Go to %1$ssettings%2$s to select the plugins and themes to show their translation stats."
 msgstr ""
 
+#: includes/class-core-project.php:256
+#: includes/class-project.php:216
+msgid "The translation stats couldn't be loaded from translate.wordpress.org. Please try again later."
+msgstr ""
+
+#: includes/class-core.php:101
+msgid "WordPress translation"
+msgstr ""
+
+#. translators: %s: Language native name.
+#: includes/class-core.php:109
+#: includes/class-plugins.php:231
+#: includes/class-stats-block.php:342
+#: includes/class-themes.php:136
+#: assets/src/blocks/stats/placeholder.js:119
+#, php-format,js-format
+msgid "Translation for %s"
+msgstr ""
+
+#. translators: %s: WordPress version ( e.g. '7.2' ), or version project name ( e.g. '7.1.x' or '7.2.x - Development' ).
+#: includes/class-core.php:128
+#: includes/class-stats-block-core.php:160
+#: includes/class-stats-block-core.php:182
+#: assets/src/blocks/stats/utils.js:259
+#, php-format,js-format
+msgid "WordPress %s"
+msgstr ""
+
+#. translators: %s: WordPress version.
+#: includes/class-core.php:171
+#, php-format
+msgid "WordPress %s translation project not found on translate.wordpress.org."
+msgstr ""
+
 #. translators: 1: Old settings version. 2: New settings version.
-#: includes/class-db-update.php:139
+#: includes/class-db-update.php:145
 #, php-format
 msgid "Translation Stats settings database successfully updated from version %1$s to version %2$s."
 msgstr ""
 
-#: includes/class-db-update.php:162
-#: includes/class-settings.php:266
-#: includes/class-translation-stats.php:113
+#: includes/class-db-update.php:168
+#: includes/class-settings.php:278
+#: includes/class-translation-stats.php:124
 msgid "Settings"
 msgstr ""
 
-#: includes/class-db-update.php:163
-#: includes/class-settings.php:248
+#: includes/class-db-update.php:169
+#: includes/class-settings.php:251
 msgid "Plugins"
 msgstr ""
 
@@ -127,15 +166,6 @@ msgctxt "Column label"
 msgid "Translation Stats"
 msgstr ""
 
-#. translators: %s: Language native name.
-#: includes/class-plugins.php:231
-#: includes/class-stats-block.php:323
-#: includes/class-themes.php:136
-#: assets/src/blocks/stats/placeholder.js:97
-#, php-format,js-format
-msgid "Translation for %s"
-msgstr ""
-
 #. translators: 1: Threshold value. 2: Translation sub-project name. 3: Current value of percent translated.
 #: includes/class-plugins.php:427
 #: includes/class-plugins.php:449
@@ -182,32 +212,30 @@ msgctxt "Plugin status filter"
 msgid "Translation Stats"
 msgstr ""
 
-#: includes/class-project.php:215
-msgid "The translation stats couldn't be loaded from translate.wordpress.org. Please try again later."
-msgstr ""
-
-#: includes/class-projects-rest-controller.php:100
-msgid "Project type."
-msgstr ""
-
-#: includes/class-projects-rest-controller.php:105
-msgid "Project slug."
-msgstr ""
-
-#: includes/class-projects-rest-controller.php:109
+#: includes/class-projects-rest-controller.php:119
+#: includes/class-projects-rest-controller.php:148
 msgid "Force getting new stats instead of the cached ones."
 msgstr ""
 
-#: includes/class-projects-rest-controller.php:138
+#: includes/class-projects-rest-controller.php:139
+msgid "Project type."
+msgstr ""
+
+#: includes/class-projects-rest-controller.php:144
+msgid "Project slug."
+msgstr ""
+
+#: includes/class-projects-rest-controller.php:177
+#: includes/class-projects-rest-controller.php:254
 msgid "Sorry, you are not allowed to load these translation stats."
 msgstr ""
 
-#: includes/class-projects-rest-controller.php:217
+#: includes/class-projects-rest-controller.php:314
 msgid "Translation stats widget content HTML."
 msgstr ""
 
-#: includes/class-projects-rest-controller.php:223
-msgid "Percent translated of the theme, or null for plugins."
+#: includes/class-projects-rest-controller.php:320
+msgid "Percent translated of the theme, or null for plugins and WordPress core."
 msgstr ""
 
 #. translators: 1: Translation Stats plugin name. 2: Plugin version.
@@ -220,6 +248,46 @@ msgstr ""
 #: includes/class-settings-footer.php:66
 #, php-format
 msgid "By %s"
+msgstr ""
+
+#: includes/class-settings-section-core.php:36
+#: includes/class-settings.php:269
+#: assets/src/blocks/stats/edit.js:177
+msgid "WordPress"
+msgstr ""
+
+#: includes/class-settings-section-core.php:57
+msgid "Updates screen"
+msgstr ""
+
+#: includes/class-settings-section-core.php:58
+msgid "Show the WordPress translation stats on the Updates screen"
+msgstr ""
+
+#: includes/class-settings-section-core.php:59
+msgid "The translation stats of the installed WordPress version, below the available translations."
+msgstr ""
+
+#: includes/class-settings-section-core.php:60
+#: includes/class-settings-section-general.php:60
+#: includes/class-settings-section-general.php:70
+#: includes/class-settings-section-tools-data.php:60
+#: includes/class-settings-section-tools-data.php:71
+#: includes/class-settings-section-tools-transients.php:60
+#: includes/class-settings-section-tools-transients.php:76
+msgid "Need help?"
+msgstr ""
+
+#: includes/class-settings-section-core.php:83
+msgid "Show the translation stats of the installed WordPress version on the Updates screen of the Network Admin, with the settings of the main site."
+msgstr ""
+
+#: includes/class-settings-section-core.php:84
+msgid "Show the translation stats of the installed WordPress version on the Updates screen."
+msgstr ""
+
+#: includes/class-settings-section-core.php:89
+msgid "View the Updates screen"
 msgstr ""
 
 #: includes/class-settings-section-debug.php:58
@@ -301,21 +369,21 @@ msgstr ""
 msgid "Installed themes settings:"
 msgstr ""
 
-#: includes/class-settings-section-debug.php:289
+#: includes/class-settings-section-debug.php:290
 msgid "Transients"
 msgstr ""
 
 #. translators: %s: Prefix Name.
-#: includes/class-settings-section-debug.php:295
+#: includes/class-settings-section-debug.php:296
 #, php-format
 msgid "Transients Prefix: %s"
 msgstr ""
 
-#: includes/class-settings-section-debug.php:301
+#: includes/class-settings-section-debug.php:302
 msgid "Transients List:"
 msgstr ""
 
-#: includes/class-settings-section-debug.php:316
+#: includes/class-settings-section-debug.php:317
 msgid "No transients found."
 msgstr ""
 
@@ -333,15 +401,6 @@ msgstr ""
 
 #: includes/class-settings-section-general.php:59
 msgid "Check this to show translation project error messages for selected plugins."
-msgstr ""
-
-#: includes/class-settings-section-general.php:60
-#: includes/class-settings-section-general.php:70
-#: includes/class-settings-section-tools-data.php:60
-#: includes/class-settings-section-tools-data.php:71
-#: includes/class-settings-section-tools-transients.php:60
-#: includes/class-settings-section-tools-transients.php:76
-msgid "Need help?"
 msgstr ""
 
 #: includes/class-settings-section-general.php:67
@@ -365,60 +424,60 @@ msgstr ""
 msgid "Search plugins..."
 msgstr ""
 
-#: includes/class-settings-section-plugins.php:57
+#: includes/class-settings-section-plugins.php:56
 #: includes/class-settings-section-themes.php:56
 #: includes/class-settings-section-tools-transients.php:74
 msgid "Clean"
 msgstr ""
 
-#: includes/class-settings-section-plugins.php:64
+#: includes/class-settings-section-plugins.php:63
 msgid "Select the plugins and subprojects you want to show the translation stats from the list of installed plugins."
 msgstr ""
 
+#: includes/class-settings-section-plugins.php:67
 #: includes/class-settings-section-plugins.php:68
-#: includes/class-settings-section-plugins.php:69
 msgid "View selected plugins"
 msgstr ""
 
-#: includes/class-settings-section-plugins.php:165
-#: includes/class-settings-section-plugins.php:210
+#: includes/class-settings-section-plugins.php:164
+#: includes/class-settings-section-plugins.php:209
 #: includes/class-settings-section-themes.php:160
 msgid "Select All"
 msgstr ""
 
-#: includes/class-settings-section-plugins.php:169
-#: assets/src/blocks/stats/edit.js:145
+#: includes/class-settings-section-plugins.php:168
 #: assets/src/blocks/stats/edit.js:169
+#: assets/src/blocks/stats/utils.js:479
 msgid "Plugin"
 msgstr ""
 
-#: includes/class-settings-section-plugins.php:177
+#: includes/class-settings-section-plugins.php:176
 #: includes/class-settings-section-themes.php:110
 msgid "Author"
 msgstr ""
 
 #. translators: 1: Slug. 2: Text Domain.
-#: includes/class-settings-section-plugins.php:191
+#: includes/class-settings-section-plugins.php:190
 #: includes/class-settings-section-themes.php:116
 #, php-format
 msgid "%1$s and %2$s"
 msgstr ""
 
-#: includes/class-settings-section-plugins.php:192
+#: includes/class-settings-section-plugins.php:191
 #: includes/class-settings-section-themes.php:117
 msgid "Slug"
 msgstr ""
 
-#: includes/class-settings-section-plugins.php:193
+#: includes/class-settings-section-plugins.php:192
 #: includes/class-settings-section-themes.php:118
 msgid "Text Domain"
 msgstr ""
 
-#: includes/class-settings-section-plugins.php:288
+#: includes/class-settings-section-plugins.php:287
 msgid "Select Plugin"
 msgstr ""
 
-#: includes/class-settings-section-plugins.php:356
+#: includes/class-settings-section-plugins.php:355
 msgid "Select Subproject"
 msgstr ""
 
@@ -441,8 +500,8 @@ msgid "View installed themes"
 msgstr ""
 
 #: includes/class-settings-section-themes.php:107
-#: assets/src/blocks/stats/edit.js:149
-#: assets/src/blocks/stats/edit.js:168
+#: assets/src/blocks/stats/edit.js:173
+#: assets/src/blocks/stats/utils.js:478
 msgid "Theme"
 msgstr ""
 
@@ -572,43 +631,44 @@ msgstr ""
 msgid "Translation Stats %s"
 msgstr ""
 
-#: includes/class-settings.php:82
 #: includes/class-settings.php:83
-#: includes/class-settings.php:330
+#: includes/class-settings.php:84
+#: includes/class-settings.php:342
 #: assets/src/js/themes.js:260
 msgctxt "Options Page Title"
 msgid "Translation Stats"
 msgstr ""
 
-#: includes/class-settings.php:147
+#: includes/class-settings.php:148
 msgid "Settings restored successfully."
 msgstr ""
 
-#: includes/class-settings.php:177
+#: includes/class-settings.php:179
 msgid "Cache cleaned successfully."
 msgstr ""
 
-#: includes/class-settings.php:208
+#: includes/class-settings.php:210
 msgid "Sorry, your nonce did not verify."
 msgstr ""
 
-#: includes/class-settings.php:257
+#: includes/class-settings.php:260
 msgid "Themes"
 msgstr ""
 
-#: includes/class-settings.php:275
+#: includes/class-settings.php:287
 msgid "Tools"
 msgstr ""
 
-#: includes/class-settings.php:313
+#: includes/class-settings.php:325
 msgid "You do not have sufficient permissions to access this page."
 msgstr ""
 
-#: includes/class-settings.php:331
+#: includes/class-settings.php:343
 msgid "Customize the translation stats you want to show."
 msgstr ""
 
-#: includes/class-settings.php:387
+#: includes/class-settings.php:377
+#: includes/class-settings.php:413
 msgid "Save Changes"
 msgstr ""
 
@@ -628,15 +688,20 @@ msgstr ""
 msgid "Not found"
 msgstr ""
 
-#: includes/class-stats-block-rest-controller.php:247
+#: includes/class-stats-block-core.php:63
+#: assets/src/blocks/stats/utils.js:379
+msgid "Development"
+msgstr ""
+
+#: includes/class-stats-block-rest-controller.php:300
 msgid "The project or language of the block wasn't found."
 msgstr ""
 
-#: includes/class-stats-block-rest-controller.php:321
+#: includes/class-stats-block-rest-controller.php:374
 msgid "The projects couldn't be searched on WordPress.org. Please try again later."
 msgstr ""
 
-#: includes/class-stats-block-rest-controller.php:376
+#: includes/class-stats-block-rest-controller.php:429
 msgid "Sorry, you are not allowed to manage the Translation Stats blocks."
 msgstr ""
 
@@ -645,118 +710,164 @@ msgid "Update"
 msgstr ""
 
 #. translators: Subproject name in translate.wordpress.org, do not translate!
-#: includes/class-translations-api.php:158
-#: assets/src/blocks/stats/utils.js:17
+#: includes/class-translations-api.php:308
+#: assets/src/blocks/stats/utils.js:26
 msgctxt "Subproject name"
 msgid "Development"
 msgstr ""
 
 #. translators: Subproject name in translate.wordpress.org, do not translate!
-#: includes/class-translations-api.php:163
-#: assets/src/blocks/stats/utils.js:21
+#: includes/class-translations-api.php:313
+#: assets/src/blocks/stats/utils.js:30
 msgctxt "Subproject name"
 msgid "Development Readme"
 msgstr ""
 
 #. translators: Subproject name in translate.wordpress.org, do not translate!
-#: includes/class-translations-api.php:168
-#: assets/src/blocks/stats/utils.js:29
+#: includes/class-translations-api.php:318
+#: assets/src/blocks/stats/utils.js:38
 msgctxt "Subproject name"
 msgid "Stable"
 msgstr ""
 
 #. translators: Subproject name in translate.wordpress.org, do not translate!
-#: includes/class-translations-api.php:173
-#: assets/src/blocks/stats/utils.js:33
+#: includes/class-translations-api.php:323
+#: assets/src/blocks/stats/utils.js:42
 msgctxt "Subproject name"
 msgid "Stable Readme"
 msgstr ""
 
+#. translators: Subproject name in translate.wordpress.org, do not translate!
+#: includes/class-translations-api.php:349
+msgctxt "Subproject name"
+msgid "Administration"
+msgstr ""
+
+#. translators: Subproject name in translate.wordpress.org, do not translate!
+#: includes/class-translations-api.php:354
+msgctxt "Subproject name"
+msgid "Network Admin"
+msgstr ""
+
+#. translators: Subproject name in translate.wordpress.org, do not translate!
+#: includes/class-translations-api.php:359
+msgctxt "Subproject name"
+msgid "Continents & Cities"
+msgstr ""
+
 #. translators: 1: Plugin name. 2: Error message.
-#: translation-stats.php:159
+#: translation-stats.php:161
 #, php-format
 msgid "The plugin %1$s has been deactivated due to an error: %2$s"
 msgstr ""
 
-#: translation-stats.php:162
+#: translation-stats.php:164
 msgid "This plugin doesn&#8217;t work with your version of PHP."
 msgstr ""
 
 #. translators: %s: Minimum PHP version required.
-#: translation-stats.php:172
+#: translation-stats.php:174
 #, php-format
 msgid "Requires PHP version %s or higher."
 msgstr ""
 
 #. translators: %s: URL to Update PHP page.
-#: translation-stats.php:180
+#: translation-stats.php:182
 #, php-format
 msgid "<a href=\"%s\">Learn more about updating PHP</a>."
 msgstr ""
 
-#: assets/src/blocks/stats/edit.js:94
+#: assets/src/blocks/stats/edit.js:118
 #: assets/src/js/stats-widget.js:141
 msgid "An error occurred while updating."
 msgstr ""
 
-#: assets/src/blocks/stats/edit.js:124
+#: assets/src/blocks/stats/edit.js:148
 msgid "Update translation stats"
 msgstr ""
 
-#: assets/src/blocks/stats/edit.js:136
+#: assets/src/blocks/stats/edit.js:160
 msgid "Project"
 msgstr ""
 
-#: assets/src/blocks/stats/edit.js:140
+#: assets/src/blocks/stats/edit.js:164
 msgid "Type"
 msgstr ""
 
-#: assets/src/blocks/stats/edit.js:173
-msgid "Search the installed themes, or the themes on WordPress.org."
+#: assets/src/blocks/stats/edit.js:202
+msgid "The translation stats of WordPress: the latest version, a version on translate.wordpress.org, or the installed version."
 msgstr ""
 
-#: assets/src/blocks/stats/edit.js:177
-msgid "Search the installed plugins, or the plugins on WordPress.org."
-msgstr ""
-
-#: assets/src/blocks/stats/edit.js:203
+#: assets/src/blocks/stats/edit.js:258
 msgid "Language"
 msgstr ""
 
-#: assets/src/blocks/stats/edit.js:208
+#: assets/src/blocks/stats/edit.js:263
 msgid "Site language"
 msgstr ""
 
-#: assets/src/blocks/stats/edit.js:222
+#: assets/src/blocks/stats/edit.js:277
 msgid "Subprojects"
 msgstr ""
 
-#: assets/src/blocks/stats/edit.js:245
+#: assets/src/blocks/stats/edit.js:301
 msgid "Display"
 msgstr ""
 
-#: assets/src/blocks/stats/edit.js:248
+#: assets/src/blocks/stats/edit.js:304
 msgid "Show the project name"
 msgstr ""
 
-#: assets/src/blocks/stats/edit.js:261
+#: assets/src/blocks/stats/edit.js:317
 msgid "Name"
 msgstr ""
 
-#: assets/src/blocks/stats/edit.js:262
+#: assets/src/blocks/stats/edit.js:320
+msgid "Leave empty to use the WordPress version name."
+msgstr ""
+
+#: assets/src/blocks/stats/edit.js:324
 msgid "Leave empty to use the name of the installed plugin or theme, or the slug."
 msgstr ""
 
-#: assets/src/blocks/stats/edit.js:274
+#: assets/src/blocks/stats/edit.js:337
 msgid "Show the language"
 msgstr ""
 
-#: assets/src/blocks/stats/edit.js:282
+#: assets/src/blocks/stats/edit.js:345
 msgid "Show the strings count"
 msgstr ""
 
-#: assets/src/blocks/stats/edit.js:316
-msgid "Select a plugin or theme in the block settings, to show its translation stats from translate.wordpress.org."
+#: assets/src/blocks/stats/edit.js:379
+msgid "Select a plugin, a theme or WordPress in the block settings, to show its translation stats from translate.wordpress.org."
+msgstr ""
+
+#. translators: %s: Latest WordPress version project name ( e.g. '7.3.x - Development' ).
+#: assets/src/blocks/stats/utils.js:446
+#, js-format
+msgid "Latest (%s)"
+msgstr ""
+
+#. translators: %s: Installed WordPress version name ( e.g. 'WordPress 7.2' ).
+#: assets/src/blocks/stats/utils.js:454
+#, js-format
+msgid "Installed version (%s)"
+msgstr ""
+
+#: assets/src/blocks/stats/utils.js:474
+msgid "Version"
+msgstr ""
+
+#: assets/src/blocks/stats/utils.js:493
+msgid "The latest version, the installed version, or search the WordPress versions on translate.wordpress.org."
+msgstr ""
+
+#: assets/src/blocks/stats/utils.js:500
+msgid "Search the installed themes, or the themes on WordPress.org."
+msgstr ""
+
+#: assets/src/blocks/stats/utils.js:504
+msgid "Search the installed plugins, or the plugins on WordPress.org."
 msgstr ""
 
 #: assets/src/js/stats-widget.js:90
@@ -769,6 +880,16 @@ msgstr ""
 
 #: assets/src/js/stats-widget.js:107
 msgid "Updated!"
+msgstr ""
+
+#. translators: Hidden accessibility text.
+#: assets/src/js/table-sort.js:142
+msgid "Sort descending."
+msgstr ""
+
+#. translators: Hidden accessibility text.
+#: assets/src/js/table-sort.js:145
+msgid "Sort ascending."
 msgstr ""
 
 #. translators: %s: Language native name.
@@ -790,7 +911,7 @@ msgstr ""
 
 #: assets/src/blocks/stats/block.json
 msgctxt "block description"
-msgid "Show the translate.wordpress.org translation stats of a plugin or theme."
+msgid "Show the translate.wordpress.org translation stats of a plugin, a theme or WordPress."
 msgstr ""
 
 #: assets/src/blocks/stats/block.json

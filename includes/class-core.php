@@ -124,7 +124,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Core' ) ) {
 								is_null( $project )
 									? Translations_API::core_subprojects(
 										sprintf(
-											/* translators: %s: WordPress version. */
+											/* translators: %s: WordPress version ( e.g. '7.2' ), or version project name ( e.g. '7.1.x' or '7.2.x - Development' ). */
 											__( 'WordPress %s', 'translation-stats' ),
 											get_bloginfo( 'version' )
 										)
