@@ -84,6 +84,33 @@ describe( 'refreshBlock', () => {
 		expect( widget.dataset.tstatsRefresh ).toBeUndefined();
 	} );
 
+	it( 'sets the project of the stats, to set the bars width, as the installed WordPress version project', async () => {
+		const widget = addBlock( '' );
+		const fetchStats = vi.fn().mockReturnValue(
+			response( {
+				html: '<style>div[data-slug="dev"] div.subproject.admin { width: 75%; }</style>',
+				slug: 'dev',
+				status: 'cached',
+			} )
+		);
+
+		expect(
+			await refreshBlock( widget, { interval: 0, fetchStats } )
+		).toBe( true );
+		expect( widget.dataset.slug ).toBe( 'dev' );
+	} );
+
+	it( 'keeps the project without the slug in the response', async () => {
+		const widget = addBlock( 'hello' );
+		const fetchStats = vi
+			.fn()
+			.mockReturnValue( response( { html: '<div>95%</div>' } ) );
+
+		await refreshBlock( widget, { interval: 0, fetchStats } );
+
+		expect( widget.dataset.slug ).toBe( 'hello' );
+	} );
+
 	it( 'shows the moving stripes only while loading, not while queued', async () => {
 		const widget = addBlock( 'hello' );
 		const statuses = [ 'loading', 'queued', 'loading' ];

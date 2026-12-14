@@ -55,6 +55,10 @@ export function refreshBlock( widget, options = {} ) {
 						widget.querySelector(
 							'.translation-stats-content'
 						).innerHTML = data.html;
+						// The project of the stats, to set the bars width, as the WordPress core project loaded in the background.
+						if ( 'string' === typeof data.slug ) {
+							widget.dataset.slug = data.slug;
+						}
 						widget.classList.remove( 'tstats-loading' );
 						delete widget.dataset.tstatsRefresh;
 						return true;

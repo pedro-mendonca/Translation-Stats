@@ -156,15 +156,8 @@ if ( ! class_exists( __NAMESPACE__ . '\Core' ) ) {
 		 */
 		public function core_widget_content_stats( $locale, $force_update ) {
 
-			$versions_cached = ! is_null( Core_Project::cached_versions() );
-
-			$project = Core_Project::installed();
-
 			// Refresh the cached version projects when getting new stats or if the installed version isn't found, as after a WordPress release.
-			if ( $versions_cached && ( is_null( $project ) || ( $project instanceof Core_Project && ( $force_update || ! $project->stats_cached( $locale ) ) ) ) ) {
-				Core_Project::refresh_versions();
-				$project = Core_Project::installed();
-			}
+			$project = Core_Project::installed_project( $locale, $force_update );
 
 			if ( is_wp_error( $project ) ) {
 				return $project;

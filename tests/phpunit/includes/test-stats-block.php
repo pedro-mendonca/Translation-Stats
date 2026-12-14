@@ -499,6 +499,7 @@ class Test_Stats_Block extends Translation_Stats_TestCase {
 		$this->assertSame(
 			array(
 				'html'   => null,
+				'slug'   => null,
 				'status' => 'queued',
 			),
 			$response->get_data()
@@ -524,6 +525,7 @@ class Test_Stats_Block extends Translation_Stats_TestCase {
 		$this->assertStringContainsString( 'div[data-tstats-block=translation-stats-block-7][data-slug="hello-dolly"] div.subproject.stable-readme', $data['html'] );
 		$this->assertStringContainsString( '50%', $data['html'] );
 		$this->assertSame( 'cached', $data['status'] );
+		$this->assertSame( 'hello-dolly', $data['slug'] );
 		$this->assertSame( array(), $this->requested_urls );
 
 		// Unknown language, or without subprojects.

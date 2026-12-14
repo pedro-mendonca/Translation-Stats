@@ -36,7 +36,27 @@ if ( ! class_exists( __NAMESPACE__ . '\Core_Project' ) ) {
 
 
 		/**
+		 * The pattern of the WordPress core version project slugs on translate.WordPress.org: 'dev', or a version branch ( e.g. '7.1.x' ).
+		 *
+		 * @since 2.2.0
+		 *
+		 * @var string
+		 */
+		const VERSION_SLUG_PATTERN = '/^(dev|\d+\.\d+\.x)$/D';
+
+
+		/**
+		 * Whether the project is of the installed version, that follows the WordPress updates.
+		 *
+		 * @var bool
+		 */
+		protected $installed = false;
+
+
+		/**
 		 * Constructor.
+		 *
+		 * @since 2.2.0
 		 *
 		 * @param string $slug   Version project slug ( e.g. 'dev' or '7.1.x' ).
 		 * @param string $name   Version project name ( e.g. '7.2.x - Development' ). Defaults to the slug.
@@ -44,6 +64,21 @@ if ( ! class_exists( __NAMESPACE__ . '\Core_Project' ) ) {
 		public function __construct( $slug, $name = '' ) {
 			parent::__construct( $slug );
 			$this->name = '' === $name ? $slug : $name;
+		}
+
+
+		/**
+		 * Get a copy of the project as the installed version project, that follows the WordPress updates.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @return Core_Project   The installed version project.
+		 */
+		public function with_installed() {
+			$project            = clone $this;
+			$project->installed = true;
+
+			return $project;
 		}
 
 
@@ -79,14 +114,60 @@ if ( ! class_exists( __NAMESPACE__ . '\Core_Project' ) ) {
 
 			// The Development project name starts with its version branch ( e.g. '7.2.x - Development' ).
 			if ( isset( $versions['dev'] ) && self::version_branch( $versions['dev'] ) === $branch ) {
-				return new self( 'dev', $versions['dev'] );
+				return ( new self( 'dev', $versions['dev'] ) )->with_installed();
 			}
 
 			if ( isset( $versions[ $branch ] ) ) {
-				return new self( $branch, $versions[ $branch ] );
+				return ( new self( $branch, $versions[ $branch ] ) )->with_installed();
 			}
 
 			return null;
+		}
+
+
+		/**
+		 * Get the WordPress core project of the installed version, refreshing the cached version projects when getting new stats
+		 * or if the installed version isn't found, as after a WordPress release.
+		 * Saves the installed version not found on translate.WordPress.org, to not request it again until the cache expires.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @param Locale $locale         Locale object.
+		 * @param bool   $force_update   True: Force get new stats. False: Use transients.
+		 *
+		 * @return Core_Project|WP_Error|null   The WordPress core project, null if the installed version isn't on translate.WordPress.org,
+		 *                                      or WP_Error if translate.WordPress.org is unavailable.
+		 */
+		public static function installed_project( $locale, $force_update ) {
+
+			$versions_cached = ! is_null( self::cached_versions() );
+
+			$project = self::installed();
+
+			if ( $versions_cached && ( is_null( $project ) || ( $project instanceof self && ( $force_update || ! $project->stats_cached( $locale ) ) ) ) ) {
+				self::refresh_versions();
+				$project = self::installed();
+			}
+
+			if ( is_null( $project ) ) {
+				set_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'not_found', (string) get_bloginfo( 'version' ), Utils::transients_expiration() );
+			} elseif ( $project instanceof self ) {
+				delete_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'not_found' );
+			}
+
+			return $project;
+		}
+
+
+		/**
+		 * Check if the installed version was not found on translate.WordPress.org, until the cache expires.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @return bool   True if the installed version was not found.
+		 */
+		public static function not_found() {
+			return get_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'not_found' ) === (string) get_bloginfo( 'version' );
 		}
 
 
@@ -188,7 +269,8 @@ if ( ! class_exists( __NAMESPACE__ . '\Core_Project' ) ) {
 
 
 		/**
-		 * Get the WordPress core version projects from the translate.WordPress.org API response body: its subprojects.
+		 * Get the WordPress core version projects from the translate.WordPress.org API response body: its subprojects,
+		 * without the other subprojects, as the archive ( e.g. 'archive' or '6.3.x-broken' ).
 		 *
 		 * @since 2.2.0
 		 *
@@ -207,12 +289,24 @@ if ( ! class_exists( __NAMESPACE__ . '\Core_Project' ) ) {
 			}
 
 			foreach ( $project->sub_projects as $sub_project ) {
-				if ( is_object( $sub_project ) && isset( $sub_project->slug, $sub_project->name ) && is_string( $sub_project->slug ) && is_string( $sub_project->name ) ) {
+				if ( is_object( $sub_project ) && isset( $sub_project->slug, $sub_project->name ) && is_string( $sub_project->slug ) && is_string( $sub_project->name ) && 1 === preg_match( self::VERSION_SLUG_PATTERN, $sub_project->slug ) ) {
 					$versions[ $sub_project->slug ] = $sub_project->name;
 				}
 			}
 
 			return $versions;
+		}
+
+
+		/**
+		 * Check if the project is of the installed version, that follows the WordPress updates, or a fixed version project.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @return bool   True if the project is of the installed version.
+		 */
+		public function is_installed() {
+			return $this->installed;
 		}
 
 

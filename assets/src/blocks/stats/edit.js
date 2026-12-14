@@ -31,12 +31,16 @@ import BlockPlaceholder from './placeholder';
 import { watchBlocks } from './refresh';
 import {
 	debounce,
-	pluginSubprojects,
 	projectName,
 	searchOptions,
+	coreVersionOptions,
+	loadCoreVersions,
+	searchHelp,
+	searchLabel,
 	searchPath,
 	spinIcon,
 	toggleSubproject,
+	typeSubprojects,
 	updateRequest,
 } from './utils';
 
@@ -63,8 +67,28 @@ export default function Edit( { attributes, setAttributes } ) {
 
 	const projects = 'themes' === type ? data.themes : data.plugins;
 
+	// The WordPress core project is the latest version without slug, a version project, or the installed version.
+	const isCore = 'wp' === type;
+	const hasProject = isCore || !! slug;
+	const selectable = typeSubprojects( type, data.core );
+
 	// Projects found on WordPress.org.
 	const [ found, setFound ] = useState( [] );
+
+	// WordPress core version projects on translate.wordpress.org, the cached ones until loaded.
+	const [ versions, setVersions ] = useState( data.core.versions );
+	useEffect( () => {
+		if ( ! isCore ) {
+			return;
+		}
+		loadCoreVersions( apiFetch )
+			.then( ( loaded ) => {
+				// Also for the stats placeholder, with the version project name.
+				data.core.versions = loaded;
+				setVersions( loaded );
+			} )
+			.catch( () => {} );
+	}, [ isCore ] );
 
 	// Updating the stats from translate.wordpress.org, the updates count to render the preview again, and the update error.
 	const [ updating, setUpdating ] = useState( false );
@@ -75,7 +99,7 @@ export default function Edit( { attributes, setAttributes } ) {
 	const preview = useRef();
 	useEffect(
 		() => watchBlocks( preview.current, { attempts: 100 } ),
-		[ slug ]
+		[ type, slug ]
 	);
 
 	// Spin the update button icon while updating, as the admin widgets update button.
@@ -116,7 +140,7 @@ export default function Edit( { attributes, setAttributes } ) {
 
 	return (
 		<div { ...useBlockProps() }>
-			{ slug && (
+			{ hasProject && (
 				<BlockControls>
 					<ToolbarGroup>
 						<ToolbarButton
@@ -148,51 +172,82 @@ export default function Edit( { attributes, setAttributes } ) {
 								value: 'themes',
 								label: __( 'Theme', 'translation-stats' ),
 							},
+							{
+								value: 'wp',
+								label: __( 'WordPress', 'translation-stats' ),
+							},
 						] }
 						onChange={ ( value ) => {
-							setFound( [] );
-							setAttributes( {
+							const changed = {
 								type: value,
 								slug: '',
 								name: '',
-							} );
+							};
+							// All the WordPress core subprojects, and the plugins default subprojects when changing from WordPress.
+							if ( 'wp' === value ) {
+								changed.subprojects = data.core.subprojects.map(
+									( subproject ) => subproject.slug
+								);
+							} else if ( isCore ) {
+								changed.subprojects = [
+									'stable',
+									'stable-readme',
+								];
+							}
+							setFound( [] );
+							setAttributes( changed );
 						} }
+						help={
+							isCore
+								? __(
+										'The translation stats of WordPress: the latest version, a version on translate.wordpress.org, or the installed version.',
+										'translation-stats'
+									)
+								: undefined
+						}
 					/>
 					{ /* With the space below of the other fields, as the search field has none. */ }
 					<div style={ { marginBottom: '24px' } }>
 						<ComboboxControl
 							__nextHasNoMarginBottom
 							__next40pxDefaultSize
-							label={
-								'themes' === type
-									? __( 'Theme', 'translation-stats' )
-									: __( 'Plugin', 'translation-stats' )
-							}
-							help={
-								'themes' === type
-									? __(
-											'Search the installed themes, or the themes on WordPress.org.',
-											'translation-stats'
+							label={ searchLabel( type ) }
+							help={ searchHelp( type ) }
+							value={ isCore ? slug || 'dev' : slug }
+							options={
+								isCore
+									? searchOptions(
+											coreVersionOptions(
+												versions,
+												data.core.name
+											),
+											[],
+											slug,
+											''
 										)
-									: __(
-											'Search the installed plugins, or the plugins on WordPress.org.',
-											'translation-stats'
+									: searchOptions(
+											projects,
+											found,
+											slug,
+											name
 										)
 							}
-							value={ slug }
-							options={ searchOptions(
-								projects,
-								found,
-								slug,
-								name
-							) }
-							onFilterValueChange={ search }
+							onFilterValueChange={ isCore ? () => {} : search }
 							onChange={ ( value ) =>
 								setAttributes( {
-									slug: value || '',
-									name: value
-										? projectName( projects, found, value )
-										: '',
+									// The latest WordPress version, the default, without slug.
+									slug:
+										isCore && 'dev' === value
+											? ''
+											: value || '',
+									name:
+										value && ! isCore
+											? projectName(
+													projects,
+													found,
+													value
+												)
+											: '',
 								} )
 							}
 						/>
@@ -217,11 +272,11 @@ export default function Edit( { attributes, setAttributes } ) {
 						}
 					/>
 				</PanelBody>
-				{ 'plugins' === type && (
+				{ selectable.length > 0 && (
 					<PanelBody
 						title={ __( 'Subprojects', 'translation-stats' ) }
 					>
-						{ pluginSubprojects().map( ( subproject ) => (
+						{ selectable.map( ( subproject ) => (
 							<CheckboxControl
 								__nextHasNoMarginBottom
 								key={ subproject.slug }
@@ -234,7 +289,8 @@ export default function Edit( { attributes, setAttributes } ) {
 										subprojects: toggleSubproject(
 											subprojects,
 											subproject.slug,
-											checked
+											checked,
+											selectable
 										),
 									} )
 								}
@@ -259,10 +315,17 @@ export default function Edit( { attributes, setAttributes } ) {
 							__nextHasNoMarginBottom
 							__next40pxDefaultSize
 							label={ __( 'Name', 'translation-stats' ) }
-							help={ __(
-								'Leave empty to use the name of the installed plugin or theme, or the slug.',
-								'translation-stats'
-							) }
+							help={
+								isCore
+									? __(
+											'Leave empty to use the WordPress version name.',
+											'translation-stats'
+										)
+									: __(
+											'Leave empty to use the name of the installed plugin or theme, or the slug.',
+											'translation-stats'
+										)
+							}
 							value={ name }
 							onChange={ ( value ) =>
 								setAttributes( { name: value } )
@@ -295,7 +358,7 @@ export default function Edit( { attributes, setAttributes } ) {
 					{ updateError }
 				</Notice>
 			) }
-			{ slug ? (
+			{ hasProject ? (
 				// The moving stripes while updating, and rendered again when updated.
 				// The stats placeholder while rendering, and the stats loading in the background shown when cached.
 				<div
@@ -314,7 +377,7 @@ export default function Edit( { attributes, setAttributes } ) {
 					icon="translation"
 					label={ __( 'Translation Stats', 'translation-stats' ) }
 					instructions={ __(
-						'Select a plugin or theme in the block settings, to show its translation stats from translate.wordpress.org.',
+						'Select a plugin, a theme or WordPress in the block settings, to show its translation stats from translate.wordpress.org.',
 						'translation-stats'
 					) }
 				/>

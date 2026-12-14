@@ -17,7 +17,16 @@ import {
 	searchOptions,
 	searchPath,
 	spinIcon,
+	coreVersionName,
+	coreVersionBranch,
+	coreVersionOptions,
+	coreVersionSlug,
+	loadCoreVersions,
+	INSTALLED_SLUG,
+	searchHelp,
+	searchLabel,
 	toggleSubproject,
+	typeSubprojects,
 	updateRequest,
 } from '../../assets/src/blocks/stats/utils';
 
@@ -268,5 +277,230 @@ describe( 'placeholderSubprojects', () => {
 				'Twenty Twenty-Five'
 			)
 		).toEqual( [ { slug: '', name: 'Twenty Twenty-Five' } ] );
+	} );
+} );
+
+const core = {
+	name: 'WordPress 7.2',
+	subprojects: [
+		{ slug: '', name: 'WordPress 7.2' },
+		{ slug: 'admin', name: 'Administration' },
+		{ slug: 'admin/network', name: 'Network Admin' },
+		{ slug: 'cc', name: 'Continents & Cities' },
+	],
+};
+
+describe( 'WordPress core project', () => {
+	it( 'gets the subprojects to select of each project type', () => {
+		expect( typeSubprojects( 'wp', core ) ).toBe( core.subprojects );
+		expect(
+			typeSubprojects( 'plugins', core ).map(
+				( subproject ) => subproject.slug
+			)
+		).toEqual( [ 'dev', 'dev-readme', 'stable', 'stable-readme' ] );
+		expect( typeSubprojects( 'themes', core ) ).toEqual( [] );
+	} );
+
+	it( 'toggles the WordPress core subprojects, in the translate.wordpress.org order', () => {
+		expect(
+			toggleSubproject( [ 'cc' ], '', true, core.subprojects )
+		).toEqual( [ '', 'cc' ] );
+		expect(
+			toggleSubproject(
+				[ '', 'admin', 'admin/network', 'cc' ],
+				'admin/network',
+				false,
+				core.subprojects
+			)
+		).toEqual( [ '', 'admin', 'cc' ] );
+	} );
+
+	it( 'gets the installed WordPress version name, or the block name', () => {
+		expect(
+			blockProjectName(
+				{ type: 'wp', slug: 'installed', name: '' },
+				[],
+				core.name
+			)
+		).toBe( 'WordPress 7.2' );
+		expect(
+			blockProjectName(
+				{ type: 'wp', slug: '', name: ' My site ' },
+				[],
+				core.name
+			)
+		).toBe( 'My site' );
+	} );
+
+	it( 'gets the translate.wordpress.org URL of the WordPress core projects in a language, for the installed version', () => {
+		expect(
+			localeProjectUrl( { type: 'wp', slug: 'installed' }, 'pt/default' )
+		).toBe( 'https://translate.wordpress.org/locale/pt/default/wp/' );
+	} );
+
+	it( 'defaults to the latest WordPress version project', () => {
+		const versions = [ { value: 'dev', label: '7.3.x - Development' } ];
+
+		expect(
+			localeProjectUrl( { type: 'wp', slug: '' }, 'pt/default' )
+		).toBe( 'https://translate.wordpress.org/locale/pt/default/wp/dev' );
+		expect(
+			blockProjectName(
+				{ type: 'wp', slug: '', name: '' },
+				versions,
+				core.name
+			)
+		).toBe( 'WordPress 7.3.x - Development' );
+
+		// Until the version projects load.
+		expect(
+			blockProjectName(
+				{ type: 'wp', slug: '', name: '' },
+				[],
+				core.name
+			)
+		).toBe( 'WordPress Development' );
+	} );
+
+	it( 'lists the latest and the installed versions first in the WordPress version options', () => {
+		const versions = [
+			{ value: 'dev', label: '7.3.x - Development' },
+			{ value: '7.2.x', label: '7.2.x' },
+		];
+
+		expect( coreVersionOptions( versions, 'WordPress 7.2' ) ).toEqual( [
+			{ value: 'dev', label: 'Latest (7.3.x - Development)' },
+			{
+				value: INSTALLED_SLUG,
+				label: 'Installed version (WordPress 7.2)',
+			},
+			{ value: '7.3.x', label: '7.3.x' },
+			{ value: '7.2.x', label: '7.2.x' },
+		] );
+
+		// Until the version projects load.
+		expect( coreVersionOptions( [], 'WordPress 7.2' )[ 0 ].label ).toBe(
+			'Latest (Development)'
+		);
+	} );
+
+	it( 'gets the translate.wordpress.org URL of a WordPress version project in a language', () => {
+		expect(
+			localeProjectUrl( { type: 'wp', slug: '7.1.x' }, 'pt/default' )
+		).toBe( 'https://translate.wordpress.org/locale/pt/default/wp/7.1.x' );
+	} );
+
+	it( 'gets the WordPress version project name, or the block name', () => {
+		const versions = [
+			{ value: 'dev', label: '7.2.x - Development' },
+			{ value: '7.1.x', label: '7.1.x' },
+		];
+
+		expect( coreVersionName( 'dev', versions ) ).toBe(
+			'7.2.x - Development'
+		);
+		expect( coreVersionName( '6.9.x', versions ) ).toBe( '6.9.x' );
+		expect(
+			blockProjectName(
+				{ type: 'wp', slug: 'dev', name: '' },
+				versions,
+				core.name
+			)
+		).toBe( 'WordPress 7.2.x - Development' );
+	} );
+
+	it( 'pins the version branch in development, before its version project is created', () => {
+		const versions = [
+			{ value: 'dev', label: '7.2.x - Development' },
+			{ value: '7.1.x', label: '7.1.x' },
+		];
+
+		expect( coreVersionBranch( '7.2.x - Development' ) ).toBe( '7.2.x' );
+		expect( coreVersionBranch( 'Development' ) ).toBeNull();
+		expect(
+			coreVersionOptions( versions, 'WordPress 7.2' ).map(
+				( option ) => option.value
+			)
+		).toEqual( [ 'dev', INSTALLED_SLUG, '7.2.x', '7.1.x' ] );
+		expect( coreVersionSlug( '7.2.x', versions ) ).toBe( 'dev' );
+		expect( coreVersionSlug( '7.1.x', versions ) ).toBe( '7.1.x' );
+		expect(
+			blockProjectName(
+				{ type: 'wp', slug: '7.2.x', name: '' },
+				versions,
+				core.name
+			)
+		).toBe( 'WordPress 7.2.x - Development' );
+		expect(
+			localeProjectUrl(
+				{ type: 'wp', slug: '7.2.x' },
+				'pt/default',
+				versions
+			)
+		).toBe( 'https://translate.wordpress.org/locale/pt/default/wp/dev' );
+
+		// After the release of the next version, its version project.
+		const released = [
+			{ value: 'dev', label: '7.3.x - Development' },
+			{ value: '7.2.x', label: '7.2.x' },
+			{ value: '7.1.x', label: '7.1.x' },
+		];
+
+		expect(
+			coreVersionOptions( released, 'WordPress 7.2' ).map(
+				( option ) => option.value
+			)
+		).toEqual( [ 'dev', INSTALLED_SLUG, '7.3.x', '7.2.x', '7.1.x' ] );
+		expect(
+			localeProjectUrl(
+				{ type: 'wp', slug: '7.2.x' },
+				'pt/default',
+				released
+			)
+		).toBe( 'https://translate.wordpress.org/locale/pt/default/wp/7.2.x' );
+	} );
+
+	it( 'loads the WordPress version projects once for all the blocks, or again after a failed request', async () => {
+		const versions = [ { value: 'dev', label: '7.2.x - Development' } ];
+		const failing = vi.fn().mockRejectedValue( new Error( 'Offline' ) );
+
+		await expect( loadCoreVersions( failing ) ).rejects.toThrow(
+			'Offline'
+		);
+
+		const fetch = vi.fn().mockResolvedValue( versions );
+
+		expect( await loadCoreVersions( fetch ) ).toBe( versions );
+		expect( await loadCoreVersions( fetch ) ).toBe( versions );
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+		expect( fetch ).toHaveBeenCalledWith( {
+			path: '/translation-stats/v1/block-core-versions',
+		} );
+	} );
+
+	it( 'gets the search field label and help of each project type', () => {
+		expect( searchLabel( 'wp' ) ).toBe( 'Version' );
+		expect( searchLabel( 'themes' ) ).toBe( 'Theme' );
+		expect( searchLabel( 'plugins' ) ).toBe( 'Plugin' );
+		expect( searchHelp( 'wp' ) ).toContain( 'The latest version' );
+		expect( searchHelp( 'themes' ) ).toContain( 'themes' );
+		expect( searchHelp( 'plugins' ) ).toContain( 'plugins' );
+	} );
+
+	it( 'gets the selected WordPress core subprojects, or all of them without any selected', () => {
+		expect(
+			placeholderSubprojects(
+				{ type: 'wp', subprojects: [ 'cc', '' ] },
+				'WordPress 7.2',
+				core.subprojects
+			).map( ( subproject ) => subproject.slug )
+		).toEqual( [ '', 'cc' ] );
+		expect(
+			placeholderSubprojects(
+				{ type: 'wp', subprojects: [ 'stable' ] },
+				'WordPress 7.2',
+				core.subprojects
+			)
+		).toBe( core.subprojects );
 	} );
 } );

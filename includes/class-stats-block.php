@@ -103,9 +103,9 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block' ) ) {
 		 *
 		 * @since 2.1.0
 		 * @since 2.1.1 Added the languages native name and translate.wordpress.org slug, and the site language, for the stats placeholder.
-		 * @since 2.2.0 The installed plugins with their slug on WordPress.org.
+		 * @since 2.2.0 The installed plugins with their slug on WordPress.org, and the installed WordPress version name, subprojects and the cached version projects.
 		 *
-		 * @return array{languages: list<array{value: string, label: string, name: string, slug: string}>, siteLanguage: string, plugins: list<array{value: string, label: string}>, themes: list<array{value: string, label: string}>}
+		 * @return array{languages: list<array{value: string, label: string, name: string, slug: string}>, siteLanguage: string, plugins: list<array{value: string, label: string}>, themes: list<array{value: string, label: string}>, core: array{name: string, subprojects: array<int, array{slug: string, name: string}>, versions: list<array{value: string, label: string}>}}
 		 */
 		public static function editor_data() {
 
@@ -147,6 +147,11 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block' ) ) {
 				'siteLanguage' => get_locale(),
 				'plugins'      => $plugins,
 				'themes'       => $themes,
+				'core'         => array(
+					'name'        => Stats_Block_Core::installed_name(),
+					'subprojects' => Translations_API::core_subprojects( Stats_Block_Core::installed_name() ),
+					'versions'    => self::core_versions_options( Core_Project::cached_versions() ?? array() ),
+				),
 			);
 		}
 
@@ -158,6 +163,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block' ) ) {
 		 * also in the block editor preview, that shows the stats when loaded.
 		 *
 		 * @since 2.1.0
+		 * @since 2.2.0 The WordPress core projects, with the version projects loaded right away if filtered.
 		 *
 		 * @param BlockAttributes $attributes   Block attributes.
 		 *
@@ -172,13 +178,35 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block' ) ) {
 				return '';
 			}
 
+			/**
+			 * Filters whether to load the missing stats right away, instead of in the background.
+			 *
+			 * @since 2.1.0
+			 *
+			 * @since 2.1.1 Defaults to false also in the block editor preview, that loads the stats in the background,
+			 *              instead of loading each block stats in its preview request.
+			 *
+			 * @param bool                 $load         True to load the missing stats right away. Defaults to false.
+			 * @param array<string, mixed> $attributes   Block attributes.
+			 */
+			$load = true === apply_filters( 'translation_stats_block_load_stats', false, $attributes );
+
+			// The WordPress core project, with the version projects loaded right away, as the stats.
+			if ( $load && $project instanceof Core_Project ) {
+				$project = Stats_Block_Core::loaded_project( $attributes['slug'] ?? '', $locale, false );
+
+				if ( ! $project instanceof Core_Project ) {
+					return '';
+				}
+			}
+
 			$subprojects = Stats_Block_Attributes::subprojects( $project, $attributes );
 
 			if ( empty( $subprojects ) ) {
 				return '';
 			}
 
-			$stats    = self::stats( $project, $locale, $subprojects, $attributes );
+			$stats    = self::stats( $project, $locale, $subprojects, $load );
 			$block_id = Stats_Block_Attributes::block_id( $project, $locale );
 
 			ob_start();
@@ -204,18 +232,19 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block' ) ) {
 
 
 		/**
-		 * Get the block stats: the cached stats, or loaded in the background.
+		 * Get the block stats: the cached stats, loaded right away if filtered, or loaded in the background.
 		 *
 		 * @since 2.1.0
+		 * @since 2.2.0 The filter to load the stats right away is applied in render().
 		 *
-		 * @param Project                                 $project       The plugin or theme project.
+		 * @param Project                                 $project       The plugin, theme or WordPress core project.
 		 * @param Locale                                  $locale        The Locale.
 		 * @param list<array{slug: string, name: string}> $subprojects   Subprojects.
-		 * @param BlockAttributes                         $attributes    Block attributes.
+		 * @param bool                                    $load          True to load the missing stats right away.
 		 *
 		 * @return array<string, object|false>|null   Stats of each subproject, or null if not cached yet.
 		 */
-		private static function stats( $project, $locale, $subprojects, $attributes ) {
+		private static function stats( $project, $locale, $subprojects, $load ) {
 
 			$stats = Stats_Block_Cache::cached_stats( $project, $locale, $subprojects );
 
@@ -223,18 +252,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block' ) ) {
 				return $stats;
 			}
 
-			/**
-			 * Filters whether to load the missing stats right away, instead of in the background.
-			 *
-			 * @since 2.1.0
-			 *
-			 * @since 2.1.1 Defaults to false also in the block editor preview, that loads the stats in the background,
-			 *              instead of loading each block stats in its preview request.
-			 *
-			 * @param bool                 $load         True to load the missing stats right away. Defaults to false.
-			 * @param array<string, mixed> $attributes   Block attributes.
-			 */
-			if ( true === apply_filters( 'translation_stats_block_load_stats', false, $attributes ) ) {
+			if ( $load ) {
 				return Stats_Block_Cache::load_stats( $project, $locale, $subprojects );
 			}
 
@@ -360,6 +378,30 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block' ) ) {
 
 			return (string) ob_get_clean();
 		}
+
+		/**
+		 * Get the WordPress core version projects options, for the block settings.
+		 *
+		 * @since 2.2.0
+		 *
+		 * @param array<string, string> $versions   Version projects names, by slug.
+		 *
+		 * @return list<array{value: string, label: string}>   Version projects options.
+		 */
+		public static function core_versions_options( $versions ) {
+
+			$options = array();
+
+			foreach ( $versions as $slug => $name ) {
+				$options[] = array(
+					'value' => (string) $slug,
+					'label' => $name,
+				);
+			}
+
+			return $options;
+		}
+
 
 		/**
 		 * Check if the block is rendered for the block editor preview, by a user who can edit posts.

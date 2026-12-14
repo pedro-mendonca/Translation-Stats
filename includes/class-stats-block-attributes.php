@@ -29,12 +29,17 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Attributes' ) ) {
 		 * Get the project of the block.
 		 *
 		 * @since 2.1.0
+		 * @since 2.2.0 The WordPress core projects.
 		 *
 		 * @param BlockAttributes $attributes   Block attributes.
 		 *
-		 * @return Project|null   The plugin or theme project, or null without slug.
+		 * @return Project|null   The plugin, theme or WordPress core project, or null without the plugin or theme slug, or if the installed WordPress version isn't on translate.WordPress.org.
 		 */
 		public static function project( $attributes ) {
+
+			if ( 'wp' === ( $attributes['type'] ?? 'plugins' ) ) {
+				return Stats_Block_Core::project( isset( $attributes['slug'] ) && is_string( $attributes['slug'] ) ? $attributes['slug'] : '' );
+			}
 
 			$slug = isset( $attributes['slug'] ) && is_string( $attributes['slug'] ) ? sanitize_title( $attributes['slug'] ) : '';
 
@@ -51,7 +56,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Attributes' ) ) {
 		 * Get the project name: the block name, the installed plugin or theme name, or the slug.
 		 *
 		 * @since 2.1.0
-		 * @since 2.2.0 The installed plugins by their slug on WordPress.org.
+		 * @since 2.2.0 The installed plugins by their slug on WordPress.org, and the WordPress core project names.
 		 *
 		 * @param Project         $project      The plugin or theme project.
 		 * @param BlockAttributes $attributes   Block attributes.
@@ -62,6 +67,10 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Attributes' ) ) {
 
 			if ( isset( $attributes['name'] ) && is_string( $attributes['name'] ) && '' !== trim( $attributes['name'] ) ) {
 				return trim( $attributes['name'] );
+			}
+
+			if ( $project instanceof Core_Project ) {
+				return Stats_Block_Core::project_name( $project );
 			}
 
 			if ( 'themes' === $project->get_type() ) {
@@ -110,7 +119,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Attributes' ) ) {
 		 * @return string   Project URL in the Locale, as the language link of the plugins and themes widgets.
 		 */
 		public static function locale_project_url( $project, $locale ) {
-			return 'https://translate.wordpress.org/locale/' . $locale->locale_slug . '/wp-' . $project->get_type() . '/' . $project->get_slug();
+			return 'https://translate.wordpress.org/locale/' . $locale->locale_slug . '/' . ( 'wp' === $project->get_type() ? 'wp' : 'wp-' . $project->get_type() ) . '/' . $project->get_slug();
 		}
 
 		/**
@@ -136,9 +145,10 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Attributes' ) ) {
 		}
 
 		/**
-		 * Get the subprojects to show: the selected plugin subprojects, or the theme project, with the block project name.
+		 * Get the subprojects to show: the selected plugin or WordPress core subprojects, or the theme project, with the block project name.
 		 *
 		 * @since 2.1.0
+		 * @since 2.2.0 The WordPress core subprojects, all of them without any selected.
 		 *
 		 * @param Project         $project      The plugin or theme project.
 		 * @param BlockAttributes $attributes   Block attributes.
@@ -159,7 +169,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Attributes' ) ) {
 
 			$selected = isset( $attributes['subprojects'] ) && is_array( $attributes['subprojects'] ) ? $attributes['subprojects'] : array( 'stable', 'stable-readme' );
 
-			return array_values(
+			$subprojects = array_values(
 				array_filter(
 					$project->get_subprojects(),
 					function ( $subproject ) use ( $selected ) {
@@ -167,6 +177,13 @@ if ( ! class_exists( __NAMESPACE__ . '\Stats_Block_Attributes' ) ) {
 					}
 				)
 			);
+
+			// All the WordPress core subprojects, without any of them selected, as with the plugins subprojects default.
+			if ( empty( $subprojects ) && 'wp' === $project->get_type() ) {
+				return array_values( $project->get_subprojects() );
+			}
+
+			return $subprojects;
 		}
 
 		/**

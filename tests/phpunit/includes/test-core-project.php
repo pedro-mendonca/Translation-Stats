@@ -33,6 +33,15 @@ class Test_Core_Project extends Translation_Stats_TestCase {
 				'slug' => '7.0.x',
 				'name' => '7.0.x',
 			),
+			// Not version projects, as on translate.wordpress.org.
+			array(
+				'slug' => '6.3.x-broken',
+				'name' => '1 6.3.x (to be deleted)',
+			),
+			array(
+				'slug' => 'archive',
+				'name' => '0 Archive',
+			),
 		),
 	);
 
@@ -56,6 +65,11 @@ class Test_Core_Project extends Translation_Stats_TestCase {
 
 		// The name defaults to the slug.
 		$this->assertSame( '7.1.x', ( new Core_Project( '7.1.x' ) )->get_name() );
+
+		// A fixed version project, or the installed version project, that follows the WordPress updates.
+		$this->assertFalse( $project->is_installed() );
+		$this->assertTrue( $project->with_installed()->is_installed() );
+		$this->assertFalse( $project->is_installed() );
 	}
 
 
@@ -279,6 +293,7 @@ class Test_Core_Project extends Translation_Stats_TestCase {
 		$this->assertInstanceOf( Core_Project::class, $project );
 		$this->assertSame( $expected_slug, $project->get_slug() );
 		$this->assertSame( $expected_name, $project->get_name() );
+		$this->assertTrue( $project->is_installed() );
 	}
 
 
@@ -294,5 +309,37 @@ class Test_Core_Project extends Translation_Stats_TestCase {
 		set_transient( TRANSLATION_STATS_TRANSIENTS_CORE_PREFIX . 'versions', array( $branch => $branch ) );
 
 		$this->assertSame( $branch, Core_Project::installed()->get_slug() );
+	}
+
+
+	/**
+	 * Test the installed version project, with the not found version saved until the cache expires.
+	 */
+	public function test_installed_project_not_found() {
+
+		$locale = Translation_Stats\Translations_API::locale( 'pt_PT' );
+
+		$this->mock_translate_api( 200, array( 'sub_projects' => array() ) );
+
+		$this->assertNull( Core_Project::installed_project( $locale, false ) );
+		$this->assertTrue( Core_Project::not_found() );
+
+		// Found, after a WordPress release.
+		$branch = Core_Project::version_branch( get_bloginfo( 'version' ) );
+
+		$this->mock_translate_api(
+			200,
+			array(
+				'sub_projects' => array(
+					array(
+						'slug' => $branch,
+						'name' => $branch,
+					),
+				),
+			)
+		);
+
+		$this->assertSame( $branch, Core_Project::installed_project( $locale, false )->get_slug() );
+		$this->assertFalse( Core_Project::not_found() );
 	}
 }

@@ -11,6 +11,8 @@ import data from './editor-data';
 import {
 	blockLanguage,
 	blockProjectName,
+	coreVersionName,
+	INSTALLED_SLUG,
 	localeProjectUrl,
 	placeholderSubprojects,
 } from './utils';
@@ -44,7 +46,8 @@ function placeholderBar( subproject ) {
 		<div
 			key={ subproject.slug }
 			className={
-				'content__subproject ' + ( subproject.slug || 'project' )
+				'content__subproject ' +
+				( subproject.slug.replace( '/', '-' ) || 'project' )
 			}
 		>
 			{ bar }
@@ -70,9 +73,28 @@ export default function BlockPlaceholder( props ) {
 	}
 
 	const attributes = props.attributes;
+	const projects = {
+		plugins: data.plugins,
+		themes: data.themes,
+		wp: data.core.versions,
+	};
 	const name = blockProjectName(
 		attributes,
-		'themes' === attributes.type ? data.themes : data.plugins
+		projects[ attributes.type ] || data.plugins,
+		data.core.name
+	);
+
+	// The WordPress core version project bar name, as the server render.
+	const coreSubprojects = data.core.subprojects.map( ( subproject ) =>
+		'' === subproject.slug && INSTALLED_SLUG !== attributes.slug
+			? {
+					slug: '',
+					name: coreVersionName(
+						attributes.slug || 'dev',
+						data.core.versions
+					),
+				}
+			: subproject
 	);
 	const language = blockLanguage(
 		attributes.language,
@@ -107,7 +129,8 @@ export default function BlockPlaceholder( props ) {
 										<a
 											href={ localeProjectUrl(
 												attributes,
-												language.slug
+												language.slug,
+												data.core.versions
 											) }
 											target="_blank"
 											rel="noreferrer"
@@ -123,9 +146,11 @@ export default function BlockPlaceholder( props ) {
 						className="translation-stats-content-stats widget-inside translation-stats-placeholder"
 						aria-hidden="true"
 					>
-						{ placeholderSubprojects( attributes, name ).map(
-							placeholderBar
-						) }
+						{ placeholderSubprojects(
+							attributes,
+							name,
+							coreSubprojects
+						).map( placeholderBar ) }
 					</div>
 				</div>
 			</div>
