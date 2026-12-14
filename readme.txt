@@ -5,11 +5,11 @@ Tags: internationalization, i18n, localization, l10n, translation
 Requires at least: 5.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.1.1
+Stable tag: 2.2.0
 License: GPLv2
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-Show plugins and themes translation stats on your WordPress install.
+Show plugins, themes and WordPress translation stats on your WordPress install.
 
 == Description ==
 
@@ -17,7 +17,9 @@ The plugin adds a "Translation Stats" column to the Plugins screen, and the tran
 
 Select the plugins and themes to show the translation stats in the plugin settings.
 
-Show the translation stats of any plugin or theme on your site with the Translation Stats block: search the project on WordPress.org, choose the language and the subprojects, and update the stats right from the block editor. The block requires WordPress 6.3 or later.
+The Updates screen shows the translation stats of the installed WordPress version, with its Administration, Network Admin and Continents & Cities subprojects. Hide them in Settings > Translation Stats > WordPress.
+
+Show the translation stats of any plugin or theme, or of WordPress, on your site with the Translation Stats block: search the project on WordPress.org or choose the WordPress version, choose the language and the subprojects, and update the stats right from the block editor. The block requires WordPress 6.3 or later.
 
 The translation stats are shown only for plugins and themes that exist in [translate.wordpress.org](https://translate.wordpress.org/) and are [prepared for localization](https://developer.wordpress.org/plugins/internationalization/how-to-internationalize-your-plugin/).
 
@@ -42,6 +44,15 @@ This plugin is properly prepared for localization.
 = Do themes have subprojects? =
 No. The themes translation projects on translate.wordpress.org have no subprojects, so the theme translation stats have a single translation stats bar.
 
+= What are the WordPress subprojects? =
+*   **Version** (e.g. *7.2.x - Development*): the front end, and the strings shared by all the WordPress screens
+*   **Administration**: the WordPress admin
+*   **Network Admin**: the Network Admin of multisite installs
+*   **Continents & Cities**: the time zone names
+
+= Which WordPress version are the stats shown for? =
+On the Updates screen, the installed version: the Development project on translate.wordpress.org while it's the latest version, or its version branch, as 7.1.x. In the block, the latest version by default, or choose the installed version, or any version on translate.wordpress.org. Choose the version in development, as 7.2.x, to keep showing it after the next version is released.
+
 = Why don't I see the translation stats for a plugin or theme? =
 Only plugins and themes hosted on WordPress.org have translation projects on translate.wordpress.org. Check that it's selected in Settings > Translation Stats, and that its slug matches its text domain: the settings table shows a check mark when it does.
 
@@ -52,7 +63,7 @@ The language set in Settings > Translation Stats > Settings. By default, the sit
 The stats are cached for the time set in the Tools tab, 24 hours by default. Use the refresh button on each plugin or theme to update them right away, or clean the whole cache in the Tools tab. In the block editor, use the update button in the Translation Stats block toolbar.
 
 = How can I show the translation stats on my site? =
-Add the Translation Stats block to any post, page or template, and search the plugin or theme, installed or on WordPress.org. Choose the language and the plugin subprojects in the block settings. Visitors see the cached stats, loaded in the background when needed, without slowing down the page. The block requires WordPress 6.3 or later.
+Add the Translation Stats block to any post, page or template, and search the plugin or theme, installed or on WordPress.org, or choose WordPress. Choose the language and the plugin or WordPress subprojects in the block settings. Visitors see the cached stats, loaded in the background when needed, without slowing down the page. The block requires WordPress 6.3 or later.
 
 = How can I translate a plugin or theme? =
 *   Log in to [WordPress.org](https://login.wordpress.org/), or create an account
@@ -88,6 +99,17 @@ Ask your questions in the [support forum](https://wordpress.org/support/plugin/t
 8. Translation Stats block, with the stats of plugins and themes on the frontend
 
 == Changelog ==
+
+= 2.2.0 =
+*   New: The WordPress translation stats on the Updates screen, for the installed version, with the Administration, Network Admin and Continents & Cities subprojects. Hide them in Settings > Translation Stats > WordPress.
+*   New: WordPress in the Translation Stats block: the latest version by default, the installed version, or any version on translate.wordpress.org.
+*   Retry the translate.wordpress.org requests rate limited or unavailable, for a few seconds at most. Props stein2nd.
+*   The settings tables sort and search without the tablesorter jQuery plugin, also with the keyboard and screen readers.
+*   Fix the block stats of the installed plugins with a different slug on WordPress.org, like Hello Dolly.
+*   Fix the Enter key in a settings field, that clicked the Reset settings button of the Tools tab.
+*   Tested up to WordPress 7.2.
+*   Update the development dependencies.
+*   Developers: New `translation_stats_api_retry_delay` filter. The Network Admin stats bar CSS class is `admin-network`, without the slash.
 
 = 2.1.1 =
 *   Fix the block editor slow to load pages with many Translation Stats blocks, with a spinner on each block. The stats load in the background, as on the frontend, and each block shows the stats placeholder until they are loaded.

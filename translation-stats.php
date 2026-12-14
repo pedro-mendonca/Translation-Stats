@@ -12,8 +12,8 @@
  * Plugin Name:       Translation Stats
  * Plugin URI:        https://translationstats.com
  * GitHub Plugin URI: https://github.com/pedro-mendonca/Translation-Stats
- * Description:       Show plugins and themes translation stats on your WordPress install.
- * Version:           2.1.1
+ * Description:       Show plugins, themes and WordPress translation stats on your WordPress install.
+ * Version:           2.2.0
  * Requires at least: 5.9
  * Requires PHP:      7.4
  * Author:            Pedro Mendonça
