@@ -1,6 +1,6 @@
 {
 	"name": "pedro-mendonca/translation-stats",
-	"description": "Show plugins translation stats on your WordPress install.",
+	"description": "Show plugins, themes and WordPress translation stats on your WordPress install.",
 	"license": "GPL-2.0-or-later",
 	"type": "wordpress-plugin",
 	"authors": [
