@@ -56,6 +56,7 @@ WordPress plugin that shows the translation stats of the installed plugins and t
 * The tests run in the wp-env site, not in a development site: they change its settings.
 * The mu-plugin in `tests/e2e/mu-plugins` mocks the translate.wordpress.org API, the plugins and themes update checks, and the WordPress translations list, and blocks the other WordPress.org requests: the tests don't depend on the network. Add the stats of new fixtures there.
 * Set the settings with `setOptions()` from `tests/e2e/utils.js`, before each test.
+* Set the translate.wordpress.org errors with `setApi()`: rate limited or unavailable attempts, and projects not found. `setOptions()` resets them.
 
 ### PHPUnit setup
 

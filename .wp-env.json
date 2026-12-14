@@ -6,6 +6,7 @@
 	"plugins": [ "." ],
 	"mappings": {
 		"wp-content/mu-plugins": "./tests/e2e/mu-plugins",
-		"wp-content/plugins/example-plugin": "./tests/e2e/plugins/example-plugin"
+		"wp-content/plugins/example-plugin": "./tests/e2e/plugins/example-plugin",
+		"wp-content/plugins/local-plugin": "./tests/e2e/plugins/local-plugin"
 	}
 }

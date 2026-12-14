@@ -52,6 +52,25 @@ function setOptions( options ) {
 		'--format=json',
 	] );
 	wpCli( [ 'transient', 'delete', '--all' ] );
+	setApi( {} );
+}
+
+/**
+ * Set the translate.wordpress.org API errors of the mock, without errors by default.
+ *
+ * @param {Object}   api             API errors.
+ * @param {number}   [api.code]      Status code of the failed attempts, as 429 (rate limited) or 503 (unavailable).
+ * @param {number}   [api.failures]  Failed attempts of each request in the page load, before the mocked response.
+ * @param {string[]} [api.not_found] Project paths not found, as wp-plugins/<slug> with its subprojects, or wp-plugins/<slug>/<subproject>.
+ */
+function setApi( api ) {
+	wpCli( [
+		'option',
+		'update',
+		'translation_stats_e2e_api',
+		JSON.stringify( api ),
+		'--format=json',
+	] );
 }
 
 /**
@@ -67,4 +86,4 @@ async function attachScreenshot( name, locator ) {
 	} );
 }
 
-module.exports = { wpCli, setOptions, attachScreenshot };
+module.exports = { wpCli, setOptions, setApi, attachScreenshot };
