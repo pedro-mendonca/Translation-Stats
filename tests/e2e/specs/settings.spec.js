@@ -232,6 +232,45 @@ test.describe( 'Settings form', () => {
 } );
 
 test.describe( 'Settings themes table', () => {
+	test( 'enables a theme, and shows its stats on the Themes screen', async ( {
+		admin,
+		page,
+	} ) => {
+		setOptions( {} );
+		await admin.visitAdminPage(
+			'options-general.php',
+			'page=translation-stats#themes'
+		);
+
+		const row = page.locator(
+			'#tstats-table-themes tr[data-theme="twentytwentyfour"]'
+		);
+		const checkbox = row.locator( 'input.checkbox-theme' );
+
+		await expect( checkbox ).not.toBeChecked();
+		await checkbox.check();
+		await page.getByRole( 'button', { name: 'Save Changes' } ).click();
+
+		await expect(
+			page.locator( '#setting-error-settings_updated' )
+		).toBeVisible();
+		await expect( page ).toHaveURL( /#themes$/ );
+		await expect( checkbox ).toBeChecked();
+		expect( getOptions().themes ).toEqual( {
+			twentytwentyfour: { enabled: true },
+		} );
+
+		// The stats of the enabled theme only.
+		await admin.visitAdminPage( 'themes.php' );
+
+		await expect(
+			page.locator(
+				'.theme[data-slug="twentytwentyfour"] .tstats-theme-card'
+			)
+		).toHaveText( 'Translated to Português: 62%' );
+		await expect( page.locator( '.tstats-theme-card' ) ).toHaveCount( 1 );
+	} );
+
 	test( 'sorts and searches the themes', async ( { admin, page } ) => {
 		setOptions( {} );
 		await admin.visitAdminPage(

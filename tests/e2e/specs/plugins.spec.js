@@ -79,4 +79,23 @@ test.describe( 'Plugins screen', () => {
 			stats.locator( '.subproject-bar__percentage' )
 		).toHaveText( [ '50%', '40%', '70%', '30%' ] );
 	} );
+
+	test( 'links to the plugins settings in the column header', async ( {
+		page,
+	} ) => {
+		await page
+			.getByRole( 'link', { name: 'Edit plugins settings' } )
+			.first()
+			.click();
+
+		// The Plugins tab of the settings.
+		await expect( page ).toHaveURL(
+			/options-general\.php\?page=translation-stats#plugins$/
+		);
+		await expect(
+			page.locator(
+				'#tstats-table-plugins tr[data-plugin="hello-dolly"] input.checkbox-plugin'
+			)
+		).toBeChecked();
+	} );
 } );

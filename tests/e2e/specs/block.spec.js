@@ -441,6 +441,45 @@ test.describe( 'Translation Stats block options', () => {
 		await attachScreenshot( 'Block preview of the pinned version', block );
 	} );
 
+	test( 'shows the update error while unavailable', async ( {
+		editor,
+		page,
+	} ) => {
+		await insertBlock( { editor, page }, 'remote', 'Remote Plugin' );
+
+		// All the attempts unavailable: the retries fail.
+		setApi( { code: 503, failures: 99 } );
+
+		const update = page.waitForResponse(
+			( response ) =>
+				decodeURIComponent( response.url() ).includes(
+					'translation-stats/v1/block-stats'
+				) && 'POST' === response.request().method()
+		);
+		await editor.clickBlockToolbarButton( 'Update translation stats' );
+		expect( ( await update ).ok() ).toBe( false );
+
+		const error = editor.canvas.getByText(
+			"The translation stats couldn't be loaded from translate.wordpress.org. Please try again later."
+		);
+		await expect( error ).toBeVisible();
+		await attachScreenshot(
+			'Block update error',
+			editor.canvas.locator( '.is-root-container' )
+		);
+
+		// Available again, the stats update, without the error.
+		setApi( {} );
+		await updateBlockStats( { editor, page } );
+
+		await expect( error ).toHaveCount( 0 );
+		await expect(
+			editor.canvas
+				.getByRole( 'document', { name: 'Block: Translation Stats' } )
+				.locator( '.subproject-bar__percentage' )
+		).toHaveText( [ '65%', '45%' ] );
+	} );
+
 	test( 'shows the subprojects not found', async ( { editor, page } ) => {
 		setApi( { not_found: [ 'wp-plugins/remote-plugin/stable-readme' ] } );
 		await insertBlock( { editor, page }, 'remote', 'Remote Plugin' );

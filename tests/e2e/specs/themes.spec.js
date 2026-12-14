@@ -2,7 +2,7 @@
  * End-to-end tests of the Themes screen: the translation stats of the enabled themes, in the theme cards and the theme details.
  */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
-const { setOptions, attachScreenshot } = require( '../utils' );
+const { setOptions, setApi, attachScreenshot } = require( '../utils' );
 
 test.describe( 'Themes screen', () => {
 	test.beforeEach( async ( { admin } ) => {
@@ -106,5 +106,59 @@ test.describe( 'Themes screen', () => {
 		await expect(
 			page.getByRole( 'row', { name: /Twenty Twenty-Four/ } )
 		).toBeVisible();
+	} );
+} );
+
+test.describe( 'Themes screen errors', () => {
+	test( 'shows the error while unavailable, and updates the stats when available', async ( {
+		admin,
+		page,
+	} ) => {
+		setOptions( {
+			themes: {
+				twentytwentyfour: { enabled: 'true' },
+			},
+		} );
+
+		// All the attempts unavailable: the retries fail.
+		setApi( { code: 503, failures: 99 } );
+		await admin.visitAdminPage( 'themes.php' );
+
+		const theme = page.locator( '.theme[data-slug="twentytwentyfour"]' );
+		const card = theme.locator( '.tstats-theme-card' );
+
+		await expect( card ).toBeVisible();
+		await attachScreenshot( 'Theme card while unavailable', theme );
+
+		await theme.hover();
+		await theme.locator( '.more-details' ).click();
+
+		const widget = page.locator(
+			'.theme-overlay .tstats-theme-widget[data-slug="twentytwentyfour"]'
+		);
+
+		await expect(
+			widget.getByText(
+				"The translation stats couldn't be loaded from translate.wordpress.org. Please try again later."
+			)
+		).toBeVisible();
+		await expect(
+			widget.locator( '.subproject-bar__percentage' )
+		).toHaveCount( 0 );
+		await attachScreenshot( 'Theme details while unavailable', widget );
+
+		// Available again, the stats update on click, also in the card.
+		setApi( {} );
+		await widget.locator( '.tstats-update-button' ).click();
+
+		await expect( widget.locator( '.tstats-update-status' ) ).toHaveText(
+			'Updated!'
+		);
+		await expect(
+			widget.locator( '.subproject-bar__percentage' )
+		).toHaveText( [ '62%' ] );
+
+		await page.locator( '.theme-overlay .close' ).click();
+		await expect( card ).toHaveText( 'Translated to Português: 62%' );
 	} );
 } );
