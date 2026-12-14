@@ -96,7 +96,9 @@ Ask your questions in the [support forum](https://wordpress.org/support/plugin/t
 5. Translation Stats shown in WordPress themes page
 6. Translation Stats shown in WordPress theme details
 7. Translation Stats installed themes list
-8. Translation Stats block, with the stats of plugins and themes on the frontend
+8. Translation Stats block, with the stats of plugins, themes and WordPress on the frontend
+9. Translation Stats WordPress tab
+10. Translation Stats of the installed WordPress version on the Updates screen
 
 == Changelog ==
 

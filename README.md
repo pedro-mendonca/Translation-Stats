@@ -142,9 +142,17 @@ Ask your questions in the [support forum](https://wordpress.org/support/plugin/t
 
    ![screenshot-7](./.wordpress-org/screenshot-7.png)
 
-8. Translation Stats block, with the stats of plugins and themes on the frontend
+8. Translation Stats block, with the stats of plugins, themes and WordPress on the frontend
 
    ![screenshot-8](./.wordpress-org/screenshot-8.png)
+
+9. Translation Stats WordPress tab
+
+   ![screenshot-9](./.wordpress-org/screenshot-9.png)
+
+10. Translation Stats of the installed WordPress version on the Updates screen
+
+    ![screenshot-10](./.wordpress-org/screenshot-10.png)
 
 ## Changelog
 
