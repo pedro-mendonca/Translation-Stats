@@ -1,7 +1,7 @@
 {
 	"name": "translation-stats",
-	"version": "2.1.1",
-	"description": "The plugin adds a \"Translation Stats\" column to the plugin list screen in WordPress admin.",
+	"version": "2.2.0",
+	"description": "Show plugins, themes and WordPress translation stats on your WordPress install.",
 	"author": "Pedro Mendonça",
 	"license": "GPL-2.0-or-later",
 	"keywords": [

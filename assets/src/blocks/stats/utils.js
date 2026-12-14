@@ -255,7 +255,7 @@ export function blockProjectName( attributes, installed, coreName ) {
 		return INSTALLED_SLUG === attributes.slug
 			? coreName
 			: sprintf(
-					/* translators: %s: WordPress version project name ( e.g. '7.1.x' ). */
+					/* translators: %s: WordPress version ( e.g. '7.2' ), or version project name ( e.g. '7.1.x' or '7.2.x - Development' ). */
 					__( 'WordPress %s', 'translation-stats' ),
 					coreVersionName( attributes.slug || 'dev', installed )
 				);
